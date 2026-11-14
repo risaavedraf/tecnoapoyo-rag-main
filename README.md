@@ -15,6 +15,10 @@ también los valores por defecto del código; el proveedor, el endpoint y los
 modelos se pueden cambiar por variables de entorno. La clave (`LLM_API_KEY`) no
 tiene valor por defecto: debe definirse en `.env`.
 
+Los informes del proyecto son `informe/informe_tecnico.md` (Evaluación Parcial 1,
+asistente RAG) e `informe/informe_tecnico_ep2.md` (Evaluación Parcial 2, agente,
+memoria y planificación).
+
 ## Contenido
 
 - [Qué es el proyecto](#qué-es-el-proyecto)
@@ -436,9 +440,12 @@ Las herramientas de escritura no incluyen un campo `confirmado` en su esquema y
 los esquemas declaran `extra="forbid"`: si el modelo envía un campo no
 declarado, la validación Pydantic rechaza la llamada completa y no se ejecuta
 ninguna escritura. La confirmación es una función `Confirmador` que inyecta el
-ejecutor; la consola la implementa con `rich.prompt.Confirm` y valor por
-defecto `False`. Sin confirmador, o si la persona responde que no, la
-herramienta devuelve `ok=False` y el caso no se modifica.
+ejecutor; la consola la implementa con el menú de selección de
+`src/seleccion.py` (`elegir`), que arranca con la opción segura `No, cancelar`
+preseleccionada (`indice_inicial=1`, desde `_confirmar_en_consola` en
+`src/app.py`), así que el valor por defecto es la negativa. Sin confirmador, o
+si la persona responde que no, la herramienta devuelve `ok=False` y el caso no
+se modifica.
 
 ## Modelo de memoria
 
@@ -993,7 +1000,7 @@ tokens y la latencia.
 
 | IL | Qué exige | Evidencia en código | Prueba |
 |---|---|---|---|
-| IL2.1 | Agente con herramientas de consulta, escritura y razonamiento, con confirmación y tope de iteraciones | `src/herramientas.py` (ocho tools y `recordar`, contrato `ResultadoHerramienta`, `Confirmador`), `src/agente.py` (`bind_tools`, tope, `ToolMessage`, guard de abstención), `src/casos.py` (persistencia y allowlists) | `tests/test_herramientas.py::test_el_modelo_no_puede_autoconfirmarse_una_escritura`, `tests/test_herramientas.py::test_crear_caso_sin_confirmador_no_escribe`, `tests/test_agente.py::test_tope_de_pasos_detiene_el_bucle`, `tests/test_agente.py::test_guard_fuerza_la_abstencion_si_no_hay_evidencia`, `tests/test_casos.py` |
+| IL2.1 | Agente con herramientas de consulta, escritura y razonamiento, con confirmación y tope de iteraciones | `src/herramientas.py` (nueve tools base —consulta, escritura, razonamiento y `pedir_datos`—, más `identificar_cliente` en alcance de sesión y `recordar` cuando hay memoria: once posibles en total; contrato `ResultadoHerramienta`, `Confirmador`), `src/agente.py` (`bind_tools`, tope, `ToolMessage`, guard de abstención), `src/casos.py` (persistencia y allowlists) | `tests/test_herramientas.py::test_el_modelo_no_puede_autoconfirmarse_una_escritura`, `tests/test_herramientas.py::test_crear_caso_sin_confirmador_no_escribe`, `tests/test_agente.py::test_tope_de_pasos_detiene_el_bucle`, `tests/test_agente.py::test_guard_fuerza_la_abstencion_si_no_hay_evidencia`, `tests/test_casos.py` |
 | IL2.2 | Memoria de corto y largo plazo con continuidad entre reinicios | `src/memoria.py` (buffer, ventana, resumen con resumidor LLM y respaldo local, hechos y sesiones), integración en `src/agente.py`, comandos en `src/app.py` | `tests/test_memoria.py::test_un_hecho_sobrevive_al_reinicio`, `tests/test_memoria.py::test_resumen_conserva_los_hechos_del_turno_olvidado`, `tests/test_memoria.py::test_memoria_recarga_una_sesion_en_el_corto_plazo`, `tests/test_agente_memoria.py::test_recordar_sobrevive_al_reinicio` |
 | IL2.3 | Planificación explícita, dependencias y re-plan con tope; dos modos comparables | `src/planificador.py` (contrato del plan, validación, ejecución topológica, presupuesto y re-plan), `src/agente.py` (despacho por modo y síntesis), `scripts/comparar_modos.py` | `tests/test_planificador.py::test_rechaza_placeholder_que_referencia_un_paso_no_declarado`, `tests/test_planificador.py::test_un_fallo_tecnico_dispara_el_replan_y_completa`, `tests/test_planificador.py::test_un_ok_false_de_negocio_no_consume_replan_y_responde_con_lo_ejecutado`, `tests/test_planificador.py::test_presupuesto_global_agotado_por_pasos_ejecutados`, `tests/test_agente_planificado.py::test_modo_planificado_encadena_placeholder` |
 | IL2.4 | Documentación técnica, orquestación y observabilidad del turno | Este `README.md`, `whitebox.md`, `informe/analisis_flujo_organizacional.md`; `src/observabilidad.py` (traza JSONL, saneado y agregados); `src/app.py` muestra pasos, fuentes, modo, re-planes, tokens y latencia por turno | `tests/test_observabilidad.py::test_saneado_descarta_api_key_y_password`, `tests/test_observabilidad.py::test_resumen_stats_agrega_consultas_pasos_y_modos`, `tests/test_observabilidad_agente.py::test_traza_de_turno_serializa_el_plan`, `tests/test_observabilidad_agente.py::test_la_traza_armada_se_escribe_y_se_relee` |
