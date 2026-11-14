@@ -24,8 +24,10 @@ Cómo se impide una escritura sin humano:
     rechaza la llamada completa y no se ejecuta nada.
   - La confirmación no es un dato, es una función (`Confirmador`) que el
     ejecutor inyecta al construir las herramientas. Esa función es la que
-    muestra el `s/n` en consola. Sin confirmador, o si devuelve False, la
-    escritura no ocurre y la tool responde `ok=False`.
+    abre el menú de selección en consola (`src.seleccion`), con la opción
+    segura preseleccionada; no hay una pregunta `s/n` que leer. Sin
+    confirmador, o si devuelve False, la escritura no ocurre y la tool
+    responde `ok=False`: el `s/n` sobrevive solo en ese mensaje de rechazo.
   - Por eso el modelo no puede autoconfirmarse: no tiene forma de alcanzar el
     canal de confirmación, solo puede proponer la acción.
 
@@ -43,6 +45,7 @@ Qué devuelve cada tool en `datos` se declara una sola vez en `CLAVES_SALIDA`;
 `validar_plan` usa esa tabla para rechazar un camino `{{pN.datos...}}` antes de
 ejecutar nada.
 """
+
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -179,7 +182,7 @@ def _menciona_el_nombre(mensaje: str, nombre: str) -> bool:
     palabras = [parte for parte in _palabras_de(mensaje) if parte]
     ancho = len(objetivo)
     for inicio in range(len(palabras) - ancho + 1):
-        if palabras[inicio:inicio + ancho] == objetivo:
+        if palabras[inicio : inicio + ancho] == objetivo:
             return True
     return False
 
@@ -233,13 +236,23 @@ class ResultadoHerramienta(BaseModel):
 # Solo se declara el primer nivel: lo que hay dentro de una lista de casos o de
 # fragmentos se resuelve recién con el dato real, en tiempo de ejecución.
 CAMPOS_DE_CASO = (
-    "id", "cliente", "categoria", "descripcion", "prioridad", "estado",
-    "procedimiento", "fecha_creacion", "notas",
+    "id",
+    "cliente",
+    "categoria",
+    "descripcion",
+    "prioridad",
+    "estado",
+    "procedimiento",
+    "fecha_creacion",
+    "notas",
 )
 
 CLAVES_SALIDA: dict[str, tuple[str, ...]] = {
     "buscar_documentacion": (
-        "fragmentos", "mejor_score", "umbral", "evidencia_suficiente",
+        "fragmentos",
+        "mejor_score",
+        "umbral",
+        "evidencia_suficiente",
     ),
     "consultar_caso": CAMPOS_DE_CASO,
     "listar_casos": ("total", "casos"),
@@ -249,8 +262,12 @@ CLAVES_SALIDA: dict[str, tuple[str, ...]] = {
     "actualizar_estado": CAMPOS_DE_CASO,
     "escalar_a_humano": CAMPOS_DE_CASO,
     "calcular_plazo": (
-        "tipo_servicio", "fecha_inicio", "dias_habiles_base",
-        "dias_habiles_extra", "dias_habiles_totales", "fecha_estimada",
+        "tipo_servicio",
+        "fecha_inicio",
+        "dias_habiles_base",
+        "dias_habiles_extra",
+        "dias_habiles_totales",
+        "fecha_estimada",
     ),
     "recordar": ("usuario", "clave", "valor", "actualizado_en"),
     "pedir_datos": ("pregunta",),
@@ -267,8 +284,9 @@ def _desde_error(exc: Exception) -> ResultadoHerramienta:
     return ResultadoHerramienta(ok=False, error=str(exc))
 
 
-def _confirmar(confirmador: Confirmador | None, accion: str,
-               resumen: dict[str, Any]) -> bool:
+def _confirmar(
+    confirmador: Confirmador | None, accion: str, resumen: dict[str, Any]
+) -> bool:
     """Pregunta al humano antes de escribir. Falla cerrado por diseño."""
     if confirmador is None:
         return False
@@ -293,17 +311,24 @@ class _ArgsBase(BaseModel):
 class ArgsBuscarDocumentacion(_ArgsBase):
     """Argumentos de la búsqueda documental."""
 
-    pregunta: str = Field(min_length=3, max_length=500,
-                          description="Pregunta del cliente en lenguaje natural.")
-    k: int = Field(default=3, ge=1, le=10,
-                   description="Cantidad de fragmentos a recuperar.")
+    pregunta: str = Field(
+        min_length=3,
+        max_length=500,
+        description="Pregunta del cliente en lenguaje natural.",
+    )
+    k: int = Field(
+        default=3, ge=1, le=10, description="Cantidad de fragmentos a recuperar."
+    )
 
 
 class ArgsPedirDatos(_ArgsBase):
     """Argumentos de la pregunta que el agente hace al usuario."""
 
-    pregunta: str = Field(min_length=3, max_length=500,
-                          description="Pregunta breve y concreta para el usuario.")
+    pregunta: str = Field(
+        min_length=3,
+        max_length=500,
+        description="Pregunta breve y concreta para el usuario.",
+    )
 
     @field_validator("pregunta")
     @classmethod
@@ -324,8 +349,11 @@ class ArgsConsultarCaso(_ArgsBase):
     @classmethod
     def _normalizar(cls, valor: str) -> str:
         normalizado = (valor or "").strip().upper()
-        if not normalizado.startswith("CASO-") or not normalizado[5:].isdigit() \
-                or len(normalizado[5:]) != 4:
+        if (
+            not normalizado.startswith("CASO-")
+            or not normalizado[5:].isdigit()
+            or len(normalizado[5:]) != 4
+        ):
             raise ValueError("El id debe tener el formato CASO-NNNN.")
         return normalizado
 
@@ -354,8 +382,11 @@ class ArgsCrearCaso(_ArgsBase):
     """Argumentos de la creación de un caso."""
 
     cliente: str = Field(min_length=3, max_length=120)
-    categoria: str = Field(min_length=3, max_length=60,
-                           description="Categoría de soporte, por ejemplo recepcion.")
+    categoria: str = Field(
+        min_length=3,
+        max_length=60,
+        description="Categoría de soporte, por ejemplo recepcion.",
+    )
     descripcion: str = Field(min_length=5, max_length=1000)
     prioridad: str = Field(default="media", description="baja, media o alta.")
     procedimiento: str | None = Field(
@@ -378,8 +409,11 @@ class ArgsCrearCaso(_ArgsBase):
         if valor is None or not str(valor).strip():
             return None
         normalizado = str(valor).strip().upper()
-        if not normalizado.startswith("PROC-") or not normalizado[5:].isdigit() \
-                or len(normalizado[5:]) != 3:
+        if (
+            not normalizado.startswith("PROC-")
+            or not normalizado[5:].isdigit()
+            or len(normalizado[5:]) != 3
+        ):
             raise ValueError("El procedimiento debe tener el formato PROC-NNN.")
         return normalizado
 
@@ -417,6 +451,7 @@ class ArgsEscalarHumano(_ArgsBase):
 
 class ArgsCalcularPlazo(_ArgsBase):
     """Argumentos del cálculo de plazo."""
+
     tipo_servicio: str = Field(
         description=f"Uno de: {', '.join(sorted(PLAZOS_HABILES))}."
     )
@@ -432,18 +467,19 @@ class ArgsRecordar(_ArgsBase):
     """Argumentos para guardar un hecho duradero del usuario."""
 
     clave: str = Field(
-        min_length=2, max_length=60,
+        min_length=2,
+        max_length=60,
         description="Etiqueta breve del hecho, por ejemplo correo o equipo.",
     )
     valor: str = Field(
-        min_length=2, max_length=500,
+        min_length=2,
+        max_length=500,
         description="Valor literal del hecho, tal como lo expresó el usuario.",
     )
 
 
 # --- Funciones puras: consulta -------------------------------------------
-def buscar_documentacion(motor: Any, pregunta: str,
-                         k: int = 3) -> ResultadoHerramienta:
+def buscar_documentacion(motor: Any, pregunta: str, k: int = 3) -> ResultadoHerramienta:
     """Recupera fragmentos y decide si la evidencia alcanza el umbral del RAG.
 
     No genera respuesta: el veredicto `evidencia_suficiente` usa el mismo
@@ -455,12 +491,15 @@ def buscar_documentacion(motor: Any, pregunta: str,
     except Exception as exc:  # el índice puede faltar o estar corrupto
         return _desde_error(exc)
     mejor = fragmentos[0]["score"] if fragmentos else 0.0
-    return ResultadoHerramienta(ok=True, datos={
-        "fragmentos": fragmentos,
-        "mejor_score": mejor,
-        "umbral": config.UMBRAL_ABSTENCION,
-        "evidencia_suficiente": mejor >= config.UMBRAL_ABSTENCION,
-    })
+    return ResultadoHerramienta(
+        ok=True,
+        datos={
+            "fragmentos": fragmentos,
+            "mejor_score": mejor,
+            "umbral": config.UMBRAL_ABSTENCION,
+            "evidencia_suficiente": mejor >= config.UMBRAL_ABSTENCION,
+        },
+    )
 
 
 def consultar_caso(repositorio: RepositorioCasos, id_caso: str) -> ResultadoHerramienta:
@@ -470,9 +509,12 @@ def consultar_caso(repositorio: RepositorioCasos, id_caso: str) -> ResultadoHerr
         return _desde_error(exc)
 
 
-def listar_casos(repositorio: RepositorioCasos, estado: str | None = None,
-                 limite: int = 10,
-                 cliente: str | None = None) -> ResultadoHerramienta:
+def listar_casos(
+    repositorio: RepositorioCasos,
+    estado: str | None = None,
+    limite: int = 10,
+    cliente: str | None = None,
+) -> ResultadoHerramienta:
     """Lista casos, del más reciente al más antiguo, con su total real.
 
     `total` sale de `contar()` con los mismos filtros, no de `len(casos)`:
@@ -483,8 +525,7 @@ def listar_casos(repositorio: RepositorioCasos, estado: str | None = None,
     consola lo fija desde la sesión; el modelo no lo ve como argumento.
     """
     try:
-        casos = repositorio.listar_casos(estado=estado, limite=limite,
-                                         cliente=cliente)
+        casos = repositorio.listar_casos(estado=estado, limite=limite, cliente=cliente)
         total = repositorio.contar(estado=estado, cliente=cliente)
     except ErrorCaso as exc:
         return _desde_error(exc)
@@ -492,28 +533,43 @@ def listar_casos(repositorio: RepositorioCasos, estado: str | None = None,
 
 
 # --- Funciones puras: escritura (siempre tras confirmación) --------------
-def crear_caso(repositorio: RepositorioCasos, confirmador: Confirmador | None,
-               cliente: str, categoria: str, descripcion: str,
-               prioridad: str = "media",
-               procedimiento: str | None = None) -> ResultadoHerramienta:
+def crear_caso(
+    repositorio: RepositorioCasos,
+    confirmador: Confirmador | None,
+    cliente: str,
+    categoria: str,
+    descripcion: str,
+    prioridad: str = "media",
+    procedimiento: str | None = None,
+) -> ResultadoHerramienta:
     resumen = {
-        "cliente": cliente, "categoria": categoria, "descripcion": descripcion,
-        "prioridad": prioridad, "procedimiento": procedimiento,
+        "cliente": cliente,
+        "categoria": categoria,
+        "descripcion": descripcion,
+        "prioridad": prioridad,
+        "procedimiento": procedimiento,
     }
     if not _confirmar(confirmador, "crear_caso", resumen):
         return _sin_confirmacion("crear_caso")
     try:
         caso = repositorio.crear_caso(
-            cliente=cliente, categoria=categoria, descripcion=descripcion,
-            prioridad=prioridad, procedimiento=procedimiento,
+            cliente=cliente,
+            categoria=categoria,
+            descripcion=descripcion,
+            prioridad=prioridad,
+            procedimiento=procedimiento,
         )
     except ErrorCaso as exc:
         return _desde_error(exc)
     return ResultadoHerramienta(ok=True, datos=caso)
 
 
-def agregar_nota(repositorio: RepositorioCasos, confirmador: Confirmador | None,
-                 id_caso: str, nota: str) -> ResultadoHerramienta:
+def agregar_nota(
+    repositorio: RepositorioCasos,
+    confirmador: Confirmador | None,
+    id_caso: str,
+    nota: str,
+) -> ResultadoHerramienta:
     resumen = {"id_caso": id_caso, "nota": nota}
     if not _confirmar(confirmador, "agregar_nota", resumen):
         return _sin_confirmacion("agregar_nota")
@@ -524,8 +580,12 @@ def agregar_nota(repositorio: RepositorioCasos, confirmador: Confirmador | None,
     return ResultadoHerramienta(ok=True, datos=caso)
 
 
-def actualizar_estado(repositorio: RepositorioCasos, confirmador: Confirmador | None,
-                      id_caso: str, estado: str) -> ResultadoHerramienta:
+def actualizar_estado(
+    repositorio: RepositorioCasos,
+    confirmador: Confirmador | None,
+    id_caso: str,
+    estado: str,
+) -> ResultadoHerramienta:
     resumen = {"id_caso": id_caso, "estado_anterior": None, "estado_nuevo": estado}
     # El estado actual se lee antes de confirmar para que el humano vea de qué
     # a qué se cambia; si el caso no existe, el error aparece antes del s/n.
@@ -542,8 +602,12 @@ def actualizar_estado(repositorio: RepositorioCasos, confirmador: Confirmador | 
     return ResultadoHerramienta(ok=True, datos=caso)
 
 
-def escalar_a_humano(repositorio: RepositorioCasos, confirmador: Confirmador | None,
-                     id_caso: str, motivo: str) -> ResultadoHerramienta:
+def escalar_a_humano(
+    repositorio: RepositorioCasos,
+    confirmador: Confirmador | None,
+    id_caso: str,
+    motivo: str,
+) -> ResultadoHerramienta:
     resumen = {"id_caso": id_caso, "motivo": motivo}
     if not _confirmar(confirmador, "escalar_a_humano", resumen):
         return _sin_confirmacion("escalar_a_humano")
@@ -571,8 +635,9 @@ def sumar_dias_habiles(inicio: date, dias: int) -> date:
     return actual
 
 
-def calcular_plazo(tipo_servicio: str, fecha_inicio: str | None = None,
-                   dias_habiles_extra: int = 0) -> ResultadoHerramienta:
+def calcular_plazo(
+    tipo_servicio: str, fecha_inicio: str | None = None, dias_habiles_extra: int = 0
+) -> ResultadoHerramienta:
     """Calcula el plazo comprometido de un servicio sin usar el modelo."""
     tipo = (tipo_servicio or "").strip().lower()
     if tipo not in PLAZOS_HABILES:
@@ -596,14 +661,17 @@ def calcular_plazo(tipo_servicio: str, fecha_inicio: str | None = None,
     base = PLAZOS_HABILES[tipo]
     total = base + max(0, int(dias_habiles_extra))
     estimada = sumar_dias_habiles(inicio, total)
-    return ResultadoHerramienta(ok=True, datos={
-        "tipo_servicio": tipo,
-        "fecha_inicio": inicio.isoformat(),
-        "dias_habiles_base": base,
-        "dias_habiles_extra": max(0, int(dias_habiles_extra)),
-        "dias_habiles_totales": total,
-        "fecha_estimada": estimada.isoformat(),
-    })
+    return ResultadoHerramienta(
+        ok=True,
+        datos={
+            "tipo_servicio": tipo,
+            "fecha_inicio": inicio.isoformat(),
+            "dias_habiles_base": base,
+            "dias_habiles_extra": max(0, int(dias_habiles_extra)),
+            "dias_habiles_totales": total,
+            "fecha_estimada": estimada.isoformat(),
+        },
+    )
 
 
 # --- Tools registradas para el modelo ------------------------------------
@@ -632,12 +700,14 @@ def crear_herramienta_recordar(memoria: Any) -> BaseTool:
     return recordar_tool
 
 
-def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
-                       confirmador: Confirmador | None = None,
-                       alcance: str = "global",
-                       cliente_actual: str | Callable[[], str | None] | None = None,
-                       al_identificar: Callable[[str], None] | None = None,
-                       ) -> list[BaseTool]:
+def crear_herramientas(
+    repositorio: RepositorioCasos,
+    motor: Any,
+    confirmador: Confirmador | None = None,
+    alcance: str = "global",
+    cliente_actual: str | Callable[[], str | None] | None = None,
+    al_identificar: Callable[[str], None] | None = None,
+) -> list[BaseTool]:
     """Construye las tools con sus dependencias ya inyectadas.
 
     `motor` solo necesita exponer `recuperar(pregunta, k=...)`; los tests
@@ -676,6 +746,7 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
             f"Alcance '{alcance}' no permitido. Valores válidos: "
             f"{', '.join(ALCANCES_HERRAMIENTAS)}."
         )
+
     def cliente_de_sesion() -> str | None:
         """Cliente actual, resuelto en cada llamada.
 
@@ -709,9 +780,7 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
             return None
         cliente = cliente_de_sesion()
         if cliente is None:
-            return ResultadoHerramienta(
-                ok=False, error=MENSAJE_CLIENTE_SIN_IDENTIFICAR
-            )
+            return ResultadoHerramienta(ok=False, error=MENSAJE_CLIENTE_SIN_IDENTIFICAR)
         try:
             caso = repositorio.obtener_caso(id_caso)
         except ErrorCaso:
@@ -766,14 +835,13 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
             return bloqueo
         return consultar_caso(repositorio, id_caso)
 
-    def listar_casos_del_alcance(estado: str | None,
-                                 limite: int) -> ResultadoHerramienta:
+    def listar_casos_del_alcance(
+        estado: str | None, limite: int
+    ) -> ResultadoHerramienta:
         """Listado según el alcance, con el cliente fijado por la sesión."""
         cliente = cliente_de_sesion()
         if alcance_normalizado == "sesion" and cliente is None:
-            return ResultadoHerramienta(
-                ok=False, error=MENSAJE_CLIENTE_SIN_IDENTIFICAR
-            )
+            return ResultadoHerramienta(ok=False, error=MENSAJE_CLIENTE_SIN_IDENTIFICAR)
         return listar_casos(repositorio, estado, limite, cliente)
 
     @tool("buscar_documentacion", args_schema=ArgsBuscarDocumentacion)
@@ -818,9 +886,13 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         return listar_casos_del_alcance(estado, limite).como_json()
 
     @tool("crear_caso", args_schema=ArgsCrearCaso)
-    def crear_caso_tool(cliente: str, categoria: str, descripcion: str,
-                        prioridad: str = "media",
-                        procedimiento: str | None = None) -> str:
+    def crear_caso_tool(
+        cliente: str,
+        categoria: str,
+        descripcion: str,
+        prioridad: str = "media",
+        procedimiento: str | None = None,
+    ) -> str:
         """Propone crear un caso de soporte; la escritura la autoriza el humano.
 
         En una sesión con cliente identificado solo puede crear casos de ese
@@ -834,8 +906,15 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         bloqueo = bloqueo_por_cliente(cliente)
         if bloqueo is not None:
             return bloqueo.como_json()
-        return crear_caso(repositorio, confirmador, cliente, categoria,
-                          descripcion, prioridad, procedimiento).como_json()
+        return crear_caso(
+            repositorio,
+            confirmador,
+            cliente,
+            categoria,
+            descripcion,
+            prioridad,
+            procedimiento,
+        ).como_json()
 
     @tool("agregar_nota", args_schema=ArgsAgregarNota)
     def agregar_nota_tool(id_caso: str, nota: str) -> str:
@@ -861,8 +940,7 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         bloqueo = bloqueo_por_alcance(id_caso)
         if bloqueo is not None:
             return bloqueo.como_json()
-        return actualizar_estado(repositorio, confirmador, id_caso,
-                                 estado).como_json()
+        return actualizar_estado(repositorio, confirmador, id_caso, estado).como_json()
 
     @tool("escalar_a_humano", args_schema=ArgsEscalarHumano)
     def escalar_a_humano_tool(id_caso: str, motivo: str) -> str:
@@ -875,12 +953,12 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         bloqueo = bloqueo_por_alcance(id_caso)
         if bloqueo is not None:
             return bloqueo.como_json()
-        return escalar_a_humano(repositorio, confirmador, id_caso,
-                                motivo).como_json()
+        return escalar_a_humano(repositorio, confirmador, id_caso, motivo).como_json()
 
     @tool("calcular_plazo", args_schema=ArgsCalcularPlazo)
-    def calcular_plazo_tool(tipo_servicio: str, fecha_inicio: str | None = None,
-                            dias_habiles_extra: int = 0) -> str:
+    def calcular_plazo_tool(
+        tipo_servicio: str, fecha_inicio: str | None = None, dias_habiles_extra: int = 0
+    ) -> str:
         """Calcula el plazo comprometido de un servicio en días hábiles.
 
         Devuelve en `datos`: `tipo_servicio`, `fecha_inicio`,
@@ -888,8 +966,9 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         `fecha_estimada` (ISO). El placeholder de la fecha es por ejemplo
         {{p1.datos.fecha_estimada}}.
         """
-        return calcular_plazo(tipo_servicio, fecha_inicio,
-                              dias_habiles_extra).como_json()
+        return calcular_plazo(
+            tipo_servicio, fecha_inicio, dias_habiles_extra
+        ).como_json()
 
     @tool("identificar_cliente", args_schema=ArgsIdentificarCliente)
     def identificar_cliente_tool(nombre: str) -> str:
@@ -950,9 +1029,7 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         no lee ni escribe casos, y no requiere un cliente identificado. El plan
         que la usa es de un solo paso y el turno termina en esa pregunta.
         """
-        return ResultadoHerramienta(
-            ok=True, datos={"pregunta": pregunta}
-        ).como_json()
+        return ResultadoHerramienta(ok=True, datos={"pregunta": pregunta}).como_json()
 
     return [
         buscar_documentacion_tool,
@@ -964,9 +1041,11 @@ def crear_herramientas(repositorio: RepositorioCasos, motor: Any,
         escalar_a_humano_tool,
         calcular_plazo_tool,
         pedir_datos_tool,
-        *([identificar_cliente_tool]
-          if alcance_normalizado == "sesion" and al_identificar is not None
-          else []),
+        *(
+            [identificar_cliente_tool]
+            if alcance_normalizado == "sesion" and al_identificar is not None
+            else []
+        ),
     ]
 
 
