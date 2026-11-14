@@ -512,31 +512,35 @@ con la recuperación resuelta, el error residual no es de conocimiento sino de
 
 ## Referencias
 
-[1] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive
-NLP Tasks", en *Advances in Neural Information Processing Systems* (NeurIPS),
-2020.
+Amodei, D., Olah, C., Steinhardt, J., et al. (2016). *Concrete problems in AI
+safety* (arXiv:1606.06565). arXiv. https://arxiv.org/abs/1606.06565
+[falta: nombrar todos los autores; APA 7 no admite «et al.» en la lista]
 
-[2] J. Chen, H. Lin, X. Han et al., "Benchmarking Large Language Models in
-Retrieval-Augmented Generation", *arXiv preprint arXiv:2309.01431*, 2023.
+Chen, J., Lin, H., Han, X., et al. (2023). *Benchmarking large language
+models in retrieval-augmented generation* (arXiv:2309.01431). arXiv.
+https://arxiv.org/abs/2309.01431
+[falta: nombrar todos los autores; APA 7 no admite «et al.» en la lista]
 
-[3] D. Amodei, C. Olah, J. Steinhardt et al., "Concrete Problems in AI
-Safety", *arXiv preprint arXiv:1606.06565*, 2016.
+LangChain. (s.f.). *LangChain documentation* [Software]. Recuperado en
+septiembre de 2026, de https://python.langchain.com
 
-[4] Mistral AI, "Models overview: modelos de generación y de embeddings
-disponibles en la plataforma", https://docs.mistral.ai/getting-started/models/models_overview/
-(accedido en septiembre de 2026).
+LangChain Community. (s.f.). *FAISS vector store* [Documentación de software].
+Recuperado en septiembre de 2026, de
+https://python.langchain.com/docs/integrations/vectorstores/faiss
 
-[5] Ollama, "Ollama: Run Llama, Mistral, and other models locally",
-https://ollama.com (accedido en septiembre de 2026). Referencia histórica:
-documenta la configuración local previa a la migración descrita en §7; no
-corresponde al runtime actual.
+Lewis, P., et al. (2020). Retrieval-augmented generation for
+knowledge-intensive NLP tasks. En *Advances in Neural Information Processing
+Systems* (NeurIPS).
+[falta: nombrar todos los autores; volumen, páginas y editorial]
 
-[6] LangChain, "LangChain Documentation", https://python.langchain.com
-(accedido en septiembre de 2026).
+Mistral AI. (s.f.). *Models overview: modelos de generación y de embeddings
+disponibles en la plataforma*. Recuperado en septiembre de 2026, de
+https://docs.mistral.ai/getting-started/models/models_overview/
 
-[7] LangChain Community, "FAISS vector store",
-https://python.langchain.com/docs/integrations/vectorstores/faiss (accedido
-en septiembre de 2026).
+Ollama. (s.f.). *Ollama: Run Llama, Mistral, and other models locally*.
+Recuperado en septiembre de 2026, de https://ollama.com
+Nota: referencia histórica, documenta la configuración local previa a la
+migración descrita en §7 y no corresponde al runtime actual.
 
 ---
 

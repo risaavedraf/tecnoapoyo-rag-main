@@ -98,7 +98,12 @@ siguen siendo los del motor.
 - PowerShell para los comandos de esta guía; los mismos comandos funcionan en
   cualquier shell con el entorno virtual activado.
 
+Clona el repositorio con Git y entra en la carpeta del proyecto. Los comandos
+siguientes se ejecutan desde ahí:
+
 ```powershell
+git clone https://github.com/risaavedraf/tecnoapoyo-rag-main.git
+cd tecnoapoyo-rag-main
 python --version
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
