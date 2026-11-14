@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boceto 02 — Flujo completo de una consulta (wireframe)</title>
+<style>
+  :root{
+    --ink:#22262a; --mid:#5c646c; --soft:#8b939b;
+    --line:#b0b7be; --hair:#dde1e5; --paper:#ffffff; --fill:#f4f5f6;
+    --accent:#2f5f8f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;width:1200px;height:800px}
+  .page{width:1200px;height:800px;padding:18px 22px 14px;display:flex;flex-direction:column}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;
+        border-bottom:1px solid var(--ink);padding-bottom:7px;margin-bottom:11px}
+  .head h1{font-size:16px;margin:0;font-weight:600}
+  .head h1 .n{font-family:Consolas,monospace;color:var(--accent);margin-right:6px}
+  .head .sub{font-size:10px;color:var(--mid);margin-top:2px}
+  .head .tag{font-size:9px;color:var(--mid);letter-spacing:.08em;text-transform:uppercase;
+             border:1px solid var(--line);padding:3px 7px;border-radius:2px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr auto;
+        gap:10px 14px;flex:1;min-height:0}
+  .card{border:1px solid var(--line);padding:9px 10px 8px;display:flex;flex-direction:column;min-height:0}
+  .card h2{font-size:9.5px;margin:0 0 6px;letter-spacing:.09em;text-transform:uppercase;color:var(--mid);
+           font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .card h2 .ref{font-family:Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--soft);font-size:8.5px}
+  .b-num{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;
+         border:1px solid var(--accent);border-radius:50%;color:var(--accent);font-size:8px;
+         font-family:"Segoe UI",sans-serif;font-weight:700;margin-right:5px;flex:none}
+  .ln{margin:0;font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;line-height:1.55;
+      white-space:pre-wrap;word-break:break-word}
+  .dim{color:var(--mid)}
+  .ital{color:var(--mid);font-style:italic}
+  .b{font-weight:700}
+  .sp{height:5px}
+  .panel{position:relative;border:1px solid var(--line);padding:10px 9px 7px;margin:9px 0 2px}
+  .panel.alerta{border:1.5px solid var(--ink)}
+  .panel-title{position:absolute;top:-6px;left:7px;background:var(--paper);padding:0 4px;
+               font-size:9px;color:var(--ink)}
+  .tbl{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:10px}
+  .tbl th{text-align:left;font-weight:600;color:var(--mid);border-bottom:1px solid var(--line);
+          padding:2px 6px 3px 0}
+  .tbl td{padding:2px 6px 2px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+  .tbl td.r,.tbl th.r{text-align:right;padding-right:0}
+  .tbl .t{color:var(--mid)}
+  .nota{margin-top:8px;border-top:1px dashed var(--hair);padding-top:5px;font-size:8.5px;color:var(--soft);line-height:1.35}
+  .nota code{font-family:Consolas,monospace;color:var(--mid);font-size:8.5px}
+  .anot{border:1px dashed var(--line);padding:8px 10px;display:flex;flex-direction:column;min-height:0}
+  .anot h2{font-size:9px;margin:0 0 6px;letter-spacing:.09em;text-transform:uppercase;color:var(--mid);
+           font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .anot h2 .ref{font-family:Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--soft);font-size:8.5px}
+  .inv{display:grid;grid-template-columns:repeat(4,1fr);gap:0 16px}
+  .inv div{border-left:1px solid var(--hair);padding-left:8px;font-size:8.5px;line-height:1.4;color:var(--mid)}
+  .inv div:first-child{border-left:0;padding-left:0}
+  .inv b{display:block;color:var(--ink);font-size:9px;margin-bottom:2px;font-weight:600}
+  .inv code{font-family:Consolas,monospace;font-size:8px;color:var(--mid)}
+  .foot{border-top:1px solid var(--ink);margin-top:9px;padding-top:5px;display:flex;
+        justify-content:space-between;gap:14px;font-size:9px;color:var(--mid);line-height:1.35}
+  .foot code{font-family:Consolas,monospace;font-size:8.5px;color:var(--mid)}
+  .foot .path{white-space:nowrap;font-family:Consolas,monospace;font-size:8.5px;color:var(--soft)}
+  .arrow b{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <h1><span class="n">02</span>Flujo completo de una consulta</h1>
+      <div class="sub">Pregunta → recuperación y herramienta → respuesta con fuentes · o abstención si la evidencia no alcanza</div>
+    </div>
+    <div class="tag">boceto · lápiz gris</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- ① -->
+    <section class="card">
+      <h2><span><span class="b-num">1</span>Turno del usuario</span><span class="ref">app.py:626, :849, :854</span></h2>
+      <p class="ln"><span class="dim">Tú &gt; </span>¿Cuánto demora un diagnóstico?</p>
+      <p class="ln dim">Consultando…</p>
+      <div class="sp"></div>
+      <p class="ln dim">  → buscar_documentacion | ok=sí</p>
+      <div class="nota">
+        Pregunta tomada del dataset de evaluación (<code>evaluation/dataset_evaluacion.json</code>, 41 consultas).
+        El aviso «→ herramienta | ok=» se imprime por cada paso ejecutado.
+      </div>
+    </section>
+
+    <!-- ② -->
+    <section class="card">
+      <h2><span><span class="b-num">2</span>Recuperación y herramienta</span><span class="ref">herramientas.py:445-472</span></h2>
+      <p class="ln dim">  → buscar_documentacion | ok=sí</p>
+      <p class="ln" style="margin-top:5px"><span class="dim">argumentos: </span>pregunta = cuánto demora un diagnóstico · k = 3</p>
+      <div class="panel" style="margin-top:7px">
+        <div class="panel-title">buscar_documentacion → datos</div>
+        <p class="ln"><span class="dim">fragmentos: </span>FAQ-003 · FAQ-022 · PROC-001</p>
+        <p class="ln"><span class="dim">mejor_score: </span>0.8009</p>
+        <p class="ln"><span class="dim">umbral: </span>0.45</p>
+        <p class="ln"><span class="dim">evidencia_suficiente: </span>true</p>
+      </div>
+      <p class="ln ital" style="margin-top:6px">fragmento = {texto, score, document_id, titulo, tema, version, fecha}</p>
+      <div class="nota">
+        La tool no redacta: recupera y decide si la evidencia alcanza el umbral.
+        Cifras de la corrida registrada en <code>evaluation/results/evaluacion_2026-11-10_09-20-28.json</code>.
+      </div>
+    </section>
+
+    <!-- ③ -->
+    <section class="card">
+      <h2><span><span class="b-num">3</span>Respuesta con fuentes</span><span class="ref">app.py:522-571</span></h2>
+      <div class="panel" style="margin-top:2px">
+        <div class="panel-title">Asistente</div>
+        <p class="ln">El diagnóstico tiene una duración estimada de 48 horas hábiles. El informe</p>
+        <p class="ln">se entrega al cliente por correo o al retirar el equipo.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Fuentes documentales</div>
+        <table class="tbl">
+          <tr><th>Documento</th><th>Título</th><th class="r">Relevancia</th></tr>
+          <tr><td>FAQ-003</td><td class="t">Pregunta frecuente</td><td class="r">0.8009</td></tr>
+          <tr><td>FAQ-022</td><td class="t">Pregunta frecuente</td><td class="r">…</td></tr>
+          <tr><td>PROC-001</td><td class="t">Procedimiento de recepción de equipos</td><td class="r">…</td></tr>
+        </table>
+      </div>
+      <div class="nota">
+        El texto es de ejemplo (lo redacta el modelo); el fragmento citado proviene de
+        <code>data/corpus/faq/FAQ-003.md</code>. Relevancia = <code>score</code> 0–1 con 4 decimales;
+        solo el <code>top_score</code> está versionado, el resto queda en la traza del turno.
+      </div>
+    </section>
+
+    <!-- ④ -->
+    <section class="card">
+      <h2><span><span class="b-num">4</span>Abstención</span><span class="ref">rag.py:40-53 · agente.py:1514-1520</span></h2>
+      <p class="ln"><span class="dim">Tú &gt; </span>¿Cuánto vale reparar una pantalla de iPhone 15?</p>
+      <div class="sp"></div>
+      <div class="panel alerta" style="margin-top:3px">
+        <div class="panel-title">Asistente</div>
+        <p class="ln">No tengo información suficiente en la documentación de TecnoApoyo para</p>
+        <p class="ln">responder eso.</p>
+      </div>
+      <p class="ln dim" style="margin-top:5px">  fragmentos: []   mejor_score: 0.0   umbral: 0.45   evidencia_suficiente: false</p>
+      <div class="nota">
+        «iphone» está en <code>PRODUCTOS_FUERA_DE_ALCANCE</code>: el vector store ni se consulta
+        (<code>src/rag.py:110-118</code>). Con <code>evidencia_suficiente=false</code> el ejecutor impone la frase.
+        Panel con borde de alerta (amarillo en la consola). Misma corrida: 0 documentos recuperados.
+      </div>
+    </section>
+
+    <!-- notas de diseño a ancho completo -->
+    <section class="anot" style="grid-column:1 / -1">
+      <h2><span>Invariantes del flujo — notas de diseño</span><span class="ref">agente.py:8-26</span></h2>
+      <div class="inv">
+        <div><b>1 · Tope duro de pasos</b>Sin él un modelo que encadena llamadas gira indefinidamente. Al agotarse, el turno queda vacío con error explícito, nunca con una respuesta inventada. <code>config.py:107</code></div>
+        <div><b>2 · Guard de abstención</b>La abstención vive bajo la generación: si la última búsqueda no alcanzó el umbral, el ejecutor impone la frase aunque el modelo insista. <code>agente.py:1514-1520</code></div>
+        <div><b>3 · Errores contenidos</b>Herramienta inexistente, argumentos inválidos o excepción dentro de la tool se registran en el paso y el bucle sigue: el error se le informa al modelo. <code>agente.py:15-17</code></div>
+        <div><b>4 · Detección de repetición</b>Una llamada idéntica a otra del turno no se re-ejecuta; a la segunda repetición idéntica el bucle se corta sin respuesta final. <code>agente.py:19-25</code></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot">
+    <div>
+      <span class="arrow"><b>1</b> → <b>2</b> → <b>3</b></span> si <code>evidencia_suficiente = true</code>
+      &nbsp;·&nbsp;
+      <span class="arrow"><b>1</b> → <b>2</b> → <b>4</b></span> si <code>evidencia_suficiente = false</code>
+      &nbsp;·&nbsp; el turno se guarda igual en <code>data/output/trazas/</code> (<code>src/app.py:895-907</code>).
+    </div>
+    <div class="path">cifras: evaluation/results/evaluacion_2026-11-10_09-20-28.json</div>
+  </div>
+</div>
+
+<div id="medida" hidden></div>
+<script>
+(function(){
+  var out=[], de=document.documentElement, b=document.body;
+  out.push('viewport='+window.innerWidth+'x'+window.innerHeight);
+  out.push('scroll='+de.scrollWidth+'x'+de.scrollHeight);
+  out.push('bodyScroll='+b.scrollWidth+'x'+b.scrollHeight);
+  document.querySelectorAll('.card,.panel,.grid,.nota,.foot,.anot,.inv').forEach(function(el,i){
+    var s=el.scrollHeight-el.clientHeight, w=el.scrollWidth-el.clientWidth;
+    if(s>1||w>1){ out.push('OVERFLOW '+el.className+'#'+i+' dy='+s+' dx='+w); }
+  });
+  out.push('page='+Math.round(document.querySelector('.page').getBoundingClientRect().height));
+  document.querySelectorAll('.card,.anot,.foot').forEach(function(el,i){
+    var r=el.getBoundingClientRect();
+    out.push(el.className.split(' ')[0]+i+'='+Math.round(r.top)+'..'+Math.round(r.bottom));
+  });
+  var last=[].slice.call(document.querySelectorAll('.page *')).filter(function(el){
+    var r=el.getBoundingClientRect(); return r.bottom>800.5||r.right>1200.5;
+  });
+  out.push('outside='+last.length+(last.length?' ['+last.map(function(e){return e.className||e.tagName;}).join(',')+']':''));
+  document.getElementById('medida').textContent=out.join(' | ');
+})();
+</script>
+</body>
+</html>

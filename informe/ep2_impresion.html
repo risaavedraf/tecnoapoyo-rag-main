@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe técnico EP2: TecnoApoyo</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.24; color: #111;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .hoja {
+    width: 210mm; min-height: 296mm; padding: 14mm 20mm 9mm 20mm;
+    display: flex; flex-direction: column; page-break-after: always;
+  }
+  .hoja:last-child { page-break-after: auto; }
+  .contenido { flex: 1 0 auto; }
+  .pie {
+    margin-top: auto; padding-top: 2.4mm; border-top: 0.4pt solid #888;
+    font-size: 7.8pt; color: #444; display: flex; justify-content: space-between;
+  }
+  h1 { font-size: 16.5pt; line-height: 1.1; margin: 0 0 1.6mm 0; letter-spacing: -0.2pt; }
+  h1 span { font-size: 12pt; font-weight: 600; color: #333; }
+  .kicker { font-size: 8pt; letter-spacing: 0.6pt; text-transform: uppercase; color: #555; margin-bottom: 1.8mm; }
+  .meta { font-size: 8.7pt; color: #333; line-height: 1.35; margin-bottom: 2.4mm; }
+  .regla { border: 0; border-top: 1.6pt solid #1f3a5f; margin: 0 0 2.4mm 0; }
+  h2 {
+    font-size: 12.2pt; color: #1f3a5f; margin: 2.6mm 0 1.2mm 0;
+    padding-bottom: 0.6mm; border-bottom: 0.5pt solid #b9c6d6;
+    break-after: avoid; page-break-after: avoid;
+  }
+  h3 { font-size: 10.6pt; margin: 2.2mm 0 1mm 0; break-after: avoid; page-break-after: avoid; }
+  p { margin: 0 0 1.3mm 0; text-align: justify; hyphens: auto; }
+  .lead { font-size: 9.8pt; color: #222; }
+  ul, ol { margin: 0.6mm 0 1.5mm 0; padding-left: 5.2mm; }
+  li { margin: 0 0 0.7mm 0; text-align: justify; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; }
+  pre.diagrama {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 6.4pt; line-height: 1.08; margin: 1.1mm 0 1.3mm 0;
+    padding: 1.2mm 2mm; border: 0.4pt solid #c9d3de; background: #f7f9fb;
+    white-space: pre; break-inside: avoid; page-break-inside: avoid;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 0.8mm 0 1.7mm 0; font-size: 8.3pt; line-height: 1.18; }
+  th, td { border: 0.4pt solid #9aa8b8; padding: 0.8mm 1.2mm; vertical-align: top; text-align: left; }
+  th { background: #e7edf4; font-weight: 600; }
+  thead { display: table-header-group; }
+  tr, td, th { break-inside: avoid; page-break-inside: avoid; }
+  .tabla-titulo { font-size: 8.8pt; margin: 1.6mm 0 0.6mm 0; break-after: avoid; }
+  .num { text-align: right; }
+  .nota {
+    font-size: 8.6pt; line-height: 1.22; margin: 1.6mm 0 1.4mm 0;
+    padding: 1.3mm 2mm; border-left: 2.2pt solid #a35a00; background: #fdf5e6;
+    break-inside: avoid; page-break-inside: avoid; text-align: left;
+  }
+  .nota b { color: #7a4300; }
+  .refs p { font-size: 8.7pt; line-height: 1.2; margin: 0 0 0.9mm 0; padding-left: 5mm; text-indent: -5mm; text-align: left; }
+  .refs a { color: #111; text-decoration: none; }
+  .compacto { margin-top: 0.8mm; }
+  .chico { font-size: 9.3pt; }
+  .fuerte { font-weight: 600; }
+  .evidencia { font-size: 8.8pt; color: #333; }
+  .sin-sangria { padding-left: 0; text-indent: 0; }
+</style>
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <div class="kicker">ISY0101 · Ingeniería de Soluciones con IA · Evaluación Parcial N°2</div>
+    <h1>Agente de soporte TecnoApoyo<br><span>Informe técnico EP2</span></h1>
+    <div class="meta">
+      Ricardo Saavedra · Agustín Fernández · 14 de noviembre de 2026<br>
+      Repositorio: https://github.com/risaavedraf/tecnoapoyo-rag-main
+    </div>
+    <hr class="regla">
+
+    <p class="lead">Este informe documenta la capa de agente construida sobre el asistente RAG de TecnoApoyo (EP1).
+    La §1 presenta la orquestación; las §2–§7 se ordenan por indicador (IE1–IE6). Cada cifra cita su artefacto de
+    <code>evaluation/results/</code>, del <code>README.md</code> o de <code>informe/informe_tecnico.md</code>; el
+    inventario está en <code>informe/evidencia_pruebas.md</code>. IE4 se documenta y no se implementa, por decisión del equipo.</p>
+
+    <h2>1. Arquitectura y orquestación de componentes</h2>
+    <p>El sistema tiene cuatro capas: consola, agente, herramientas y persistencia. El agente no reemplaza al motor RAG:
+    lo expone como herramienta (<code>buscar_documentacion</code>), de modo que la recuperación y el umbral de abstención
+    siguen siendo los del motor. Dos modos comparten herramientas y memoria: <b>reactivo</b> (el modelo encadena llamadas
+    hasta responder o agotar <code>AGENTE_MAX_PASOS</code>) y <b>planificado</b> (un plan JSON se valida y ejecuta antes de
+    sintetizar). El modo se fija con <code>AGENTE_MODO</code> o con <code>/modo</code> (README, «Modos reactivo y planificado»).</p>
+
+<pre class="diagrama"> Persona ─► src/app.py · consola rich: comandos, /modo, confirmación
+              │
+              ▼
+┌───────────────────────── src/agente.py ──────────────────────────┐
+│ guardas deterministas: capacidades · identidad · abstención      │
+│ prompt = sistema + Historial reciente + Memoria relevante        │
+│ reactivo: modelo.bind_tools → ToolMessage (tope 6 pasos)         │
+│ planificado: → src/planificador.py                               │
+└──────┬──────────────────────────────────────┬────────────────────┘
+       │ herramientas (10 + recordar)          │ plan
+       ▼                                      ▼
+ ┌──────────────────┐         ┌─────────── Planificador ───────────┐
+ │ src/herramientas │         │ Plan: objetivo · reflexion · pasos │
+ │ Pydantic +       │         │ validar_plan → orden topológico    │
+ │ Confirmador      │◄────────│ EjecutorPlan → re-plan (≤1)        │
+ └─┬────┬────┬──────┘         └────────────────────────────────────┘
+   │    │    │
+   ▼    ▼    ▼
+ rag.py  casos.py  memoria.py
+ FAISS   SQLite    SQLite
+ k=3     casos     hechos · sesiones · turnos
+   │    │    │
+   └────┴────┴──► Proveedor compatible OpenAI (chat + embeddings)
+                  src/observabilidad.py → traza JSONL por turno</pre>
+
+    <p>La consola construye el motor, la memoria y el agente con las herramientas cableadas al repositorio de casos. Cada turno deja una traza JSONL y <code>/stats</code> la agrega (README, «Observabilidad»).</p>
+
+    <h2>2. IE1: Herramientas del agente y sus contratos</h2>
+    <p><code>src/herramientas.py</code> expone diez tools (nueve en alcance global, sin <code>identificar_cliente</code>);
+    el agente agrega <code>recordar</code> cuando tiene memoria (README, «Herramientas del agente»). Todas devuelven <code>ResultadoHerramienta</code> con <code>ok</code>,
+    <code>datos</code> y <code>error</code>, serializable para el <code>ToolMessage</code>.</p>
+
+    <table>
+      <thead><tr><th style="width:17%">Familia</th><th>Herramientas y contrato de <code>datos</code></th></tr></thead>
+      <tbody>
+        <tr><td>Consulta</td><td><code>buscar_documentacion(pregunta, k=3)</code> → <code>fragmentos</code>,
+          <code>mejor_score</code>, <code>umbral</code>, <code>evidencia_suficiente</code>;
+          <code>consultar_caso(id_caso)</code> → campos del caso; <code>listar_casos(estado?, limite=10)</code> →
+          <code>total</code>, <code>casos</code>.</td></tr>
+        <tr><td>Escritura</td><td><code>crear_caso(cliente, categoria, descripcion, prioridad?, procedimiento?)</code>,
+          <code>agregar_nota(id_caso, nota)</code>, <code>actualizar_estado(id_caso, estado)</code>,
+          <code>escalar_a_humano(id_caso, motivo)</code> → campos del caso. Todas exigen confirmación.</td></tr>
+        <tr><td>Razonamiento</td><td><code>calcular_plazo(tipo_servicio, fecha_inicio?, dias_habiles_extra?)</code>
+          → fechas y días hábiles; <code>pedir_datos(pregunta)</code> → <code>pregunta</code>;
+          <code>identificar_cliente(nombre)</code> → <code>cliente</code>, <code>casos</code>.</td></tr>
+        <tr><td>Memoria</td><td><code>recordar(clave, valor)</code> → <code>usuario</code>, <code>clave</code>,
+          <code>valor</code>, <code>actualizado_en</code>; solo si el agente recibió memoria.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP2</span><span>pág. 1 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 2 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <p>Reglas: los esquemas Pydantic declaran <code>extra="forbid"</code>, así que un campo no declarado invalida la
+    llamada completa; <code>id_caso</code> exige <code>CASO-NNNN</code> y <code>procedimiento</code>, <code>PROC-NNN</code>.
+    <code>CLAVES_SALIDA</code> declara el primer nivel de <code>datos</code> y el modo planificado valida los caminos
+    <code>{{pN.datos...}}</code> contra esa tabla antes de ejecutar. Las tools de escritura no aceptan un campo
+    <code>confirmado</code>: el <code>Confirmador</code> se inyecta y la consola pregunta con valor por defecto «no»;
+    sin aprobación devuelven <code>ok=False</code> y no modifican el caso. <code>calcular_plazo</code> es determinista,
+    salta sábados y domingos y no considera feriados.</p>
+
+    <p>Medición (23 tareas, 2026-11-10): en reactivo, selección y argumentos 100,0 %, confirmación respetada en 2 de 2
+    escrituras intentadas; en planificado, 91,3 % de selección y 95,7 % de argumentos, con 4 de 4 confirmaciones
+    respetadas (<code>agente_20261110_081040.md</code>).</p>
+
+    <h2>3. IE2: Framework, integración y compatibilidad</h2>
+    <p>Se usa LangChain (<code>langchain-core &gt;=0.3,&lt;1.0</code>) con <code>bind_tools</code>, esquemas Pydantic 2,
+    un endpoint compatible con OpenAI (<code>langchain-openai</code>), FAISS para el índice y SQLite para casos y memoria
+    (<code>requirements.txt</code>, <code>src/</code>; LangChain, s.f.; Pydantic, s.f.; LangChain Community, s.f.;
+    SQLite, s.f.). El proveedor es intercambiable por configuración; el producto usa
+    <code>ministral-8b-latest</code> para chat y <code>mistral-embed</code> para embeddings (Mistral AI, s.f.; README).</p>
+    <ol>
+      <li><b>Function calling real.</b> Una sonda con <code>ministral-8b-latest</code> recibió dos <code>tool_calls</code>
+      nativas (<code>calcular_plazo</code>, <code>listar_casos</code>) con argumentos correctos; confirma el soporte del
+      proveedor, no la estabilidad de la selección (whitebox.md).</li>
+      <li><b>Portabilidad medida.</b> La migración de EP1 cambió endpoint, clave e identificadores de modelo sin tocar el
+      grafo LangChain ni el índice FAISS (<code>informe_tecnico.md</code> §7).</li>
+      <li><b>Contratos probados sin red.</b> 929 pruebas y 1 omitida; modelo y motor se inyectan como dobles
+      (<code>informe/evidencia_pruebas.md</code>).</li>
+    </ol>
+    <p>La validación del plan es determinista y propia, no del framework: LangChain aporta el bucle y el esquema de tools;
+    <code>validar_plan</code> aporta las reglas de negocio. No se midió concurrencia, escalabilidad horizontal ni latencia
+    bajo carga: el sistema se opera desde una consola interactiva y ese escenario no se evaluó.</p>
+
+    <p>Antes de fijar el stack revisamos alternativas de orquestación, entre ellas CrewAI, y llegamos a esbozar con ellas un
+    plan de implementación. Ese plan se descartó por una decisión de alcance: el objetivo era mejorar el asistente de
+    TecnoApoyo que ya existía, no construir uno nuevo, y adoptar otro framework habría implicado reescribir el motor RAG ya
+    evaluado. La elección de LangChain responde a dos razones concretas: es el framework con el que el proyecto ya trabajaba
+    y con el que veníamos formados, y <code>bind_tools</code> da function calling nativo, sin parsear el texto del modelo ni
+    inventar un protocolo propio. Los contratos con Pydantic y la recuperación con FAISS se conservaron del EP1 sin
+    reescribir.</p>
+
+    <p>El costo mayor fue operativo antes que de diseño: el proveedor limita a dos solicitudes por minuto (registrado en las
+    corridas como <code>solicitudes_por_minuto: 2.0</code>), lo que obligó a espaciar la evaluación y a tratar el 429 como
+    una condición esperada. Con lo aprendido volveríamos a explorar alternativas, pero con el mismo criterio: continuidad
+    del motor existente antes que novedad del framework.</p>
+
+    <h2>4. IE3: Memoria de corto y largo plazo</h2>
+    <p><b>Corto plazo</b> (<code>src/memoria.py</code>; README, «Corto plazo»):</p>
+    <table>
+      <thead><tr><th style="width:26%">Estrategia</th><th>Comportamiento</th></tr></thead>
+      <tbody>
+        <tr><td><code>buffer</code></td><td>Conserva todos los turnos, sin recorte.</td></tr>
+        <tr><td><code>ventana</code> (default)</td><td>Conserva los últimos 6 turnos; descarta los anteriores.</td></tr>
+        <tr><td><code>resumen</code></td><td>Conserva 6 turnos y pliega los salientes con un resumidor.</td></tr>
+      </tbody>
+    </table>
+    <p>El resumidor <code>llm</code> pide 120 palabras y cae a un resumidor local que concatena y recorta a 600 caracteres;
+    no condensa. El prompt recibe el historial recortado a 1500 caracteres y, después, los hechos del usuario; sin memoria,
+    el prompt no cambia. Un fallo de memoria no interrumpe el turno (<code>src/agente.py</code>, <code>_bloque_de_memoria</code>).</p>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP2</span><span>pág. 2 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 3 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <p><b>Largo plazo:</b> SQLite con tres tablas: <code>hechos</code> (clave única por <code>usuario</code> y
+    <code>clave</code>, con <code>actualizado_en</code>), <code>sesiones</code> (<code>SES-NNNN</code>) y
+    <code>turnos</code> (rol, contenido, fecha, asociados a una sesión). <code>recordar</code> hace upsert de un hecho;
+    <code>/memoria</code>, <code>/sesiones</code>, <code>/guardar</code> y <code>/cargar</code> operan sobre esas tablas.
+    Cada <code>/guardar</code> crea una sesión nueva y no actualiza la anterior (whitebox.md, «Riesgos abiertos»).</p>
+    <p>Evidencia: las pruebas cubren las tres estrategias, la persistencia tras reiniciar el proceso, la recarga de sesiones
+    y el bloque de memoria en el prompt (<code>tests/test_memoria.py</code>, <code>tests/test_agente_memoria.py</code>). En la
+    corrida de 23 tareas, la tasa de memoria usada fue 100,0 % en ambos modos (2 de 2 tareas de memoria)
+    (<code>agente_20261110_081040.md</code>).</p>
+
+    <h2>5. IE4: Recuperación de contexto y su límite</h2>
+    <p>Hay dos recuperaciones distintas y conviene no confundirlas:</p>
+    <p><b>Documentos (semántica).</b> FAISS con embeddings <code>mistral-embed</code> y k=3. La corrida de 41
+    consultas midió (tabla 1):</p>
+    <table>
+      <thead><tr><th>Métrica del motor RAG (41 consultas, 2026-11-10)</th><th class="num">Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Exactitud / precisión</td><td class="num">92,7 % / 96,7 %</td></tr>
+        <tr><td>Sensibilidad / especificidad</td><td class="num">93,5 % / 90,0 %</td></tr>
+        <tr><td>Acierto @3</td><td class="num">100,0 % (31 de 31)</td></tr>
+      </tbody>
+    </table>
+    <p class="evidencia">Evidencia: <code>evaluacion_2026-11-10_09-20-28.json</code>. Es recuperación vectorial, no léxica.</p>
+    <p><b>Hechos de memoria (léxica).</b> <code>MemoriaLargoPlazo.hechos_relevantes</code> normaliza la consulta
+      (minúsculas y sin tildes), descarta palabras vacías y las de menos de tres letras, y puntúa cuántas palabras de la
+      consulta aparecen en la clave o el valor del hecho; los empates se resuelven por recencia y, sin coincidencias, cae a
+      la recencia pura. El bloque se limita a 400 caracteres (<code>src/memoria.py:291-307</code>; README, «Largo plazo»).</p>
+    <p>Un hecho guardado con otras palabras que la consulta no se recupera, aunque sea el hecho correcto: no hay índice
+    vectorial para hechos ni expansión de sinónimos. La selección es determinista, barata y comprobable sin red, pero su
+    cobertura depende del vocabulario. Este límite <b>no está medido</b>: no existe una métrica de recall de selección de
+    hechos y el informe no la estima. La recuperación semántica de documentos no lo compensa porque opera sobre el corpus,
+    no sobre la memoria del usuario. Además, el umbral de abstención de 0,45 no se activó en la corrida citada (ningún
+    puntaje quedó por debajo del corte), así que la capa numérica tampoco está calibrada
+    (<code>informe_tecnico.md</code> §6.2).</p>
+
+    <p>La selección de hechos de memoria es léxica por una decisión que no se planificó. Al principio no se consideró la
+    alternativa semántica, porque la recuperación documental resolvía los casos que estábamos midiendo. Cuando sí evaluamos
+    el costo, el obstáculo no era el embedding en sí (el proveedor absorbe esas llamadas), sino que cada solicitud
+    adicional se paga contra el límite de dos por minuto, y el beneficio no estaba demostrado: no medimos ninguna pérdida
+    de recuperación en las tareas del conjunto. La naturaleza léxica del mecanismo se identificó al final, al revisar el
+    código, y se documentó como límite declarado en lugar de corregirse. Con las tareas actuales el comportamiento es
+    suficiente; lo que falta es la métrica que lo demuestre, y eso queda como trabajo futuro.</p>
+
+    <h2>6. IE5: Planificación y toma de decisiones</h2>
+    <p><b>Contrato.</b> Un <code>Plan</code> tiene <code>objetivo</code>, <code>reflexion</code>, <code>pasos</code> y
+    <code>version</code>; cada <code>PasoPlan</code> tiene <code>id</code> (<code>pN</code>), <code>herramienta</code>,
+    <code>argumentos</code>, <code>depende_de</code> y <code>criterio_exito</code> (<code>src/planificador.py</code>). Antes
+    de ejecutar, <code>validar_plan</code> comprueba que la herramienta exista, que los argumentos respeten el esquema
+    Pydantic, que los placeholders apunten a claves declaradas en <code>CLAVES_SALIDA</code> y que las dependencias formen
+    un orden topológico sin ciclos; si algo falla, eleva <code>ErrorPlan</code> y no se ejecuta nada.</p>
+    <p><b>Ejecución y re-plan.</b> <code>EjecutorPlan</code> resuelve los placeholders y ejecuta en orden topológico.
+    <code>OrquestadorPlanificado</code> impone un presupuesto global de 6 pasos y como máximo 1 re-planificación por
+    consulta (<code>PLAN_MAX_PASOS</code>, <code>PLAN_MAX_REPLANES</code>; README, «Presupuesto y re-plan»). Solo un fallo
+    técnico consume el re-plan. Un <code>ok=False</code> de negocio no lo consume, y una escritura confirmada lo corta: un
+    plan nuevo podría repetirla y duplicar el caso. Si el presupuesto se agota con pasos ejecutados, el turno responde con ellos y su traza;
+    sin pasos, devuelve error de presupuesto.</p>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP2</span><span>pág. 3 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 4 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <p class="tabla-titulo"><b>Tabla 2. Medición del agente, 23 tareas, 2026-11-10</b>
+    (<code>agente_20261110_081040.md</code>; acierto por tarea en README):</p>
+    <table>
+      <thead><tr><th>Métrica</th><th class="num">Reactivo</th><th class="num">Planificado</th></tr></thead>
+      <tbody>
+        <tr><td>Acierto por tarea</td><td class="num">23/23</td><td class="num">20/23</td></tr>
+        <tr><td>Selección de herramienta</td><td class="num">100,0 %</td><td class="num">91,3 %</td></tr>
+        <tr><td>Argumentos correctos</td><td class="num">100,0 %</td><td class="num">95,7 %</td></tr>
+        <tr><td>Abstención correcta</td><td class="num">100,0 %</td><td class="num">95,7 %</td></tr>
+        <tr><td>Memoria usada</td><td class="num">100,0 %</td><td class="num">100,0 %</td></tr>
+        <tr><td>Confirmación respetada</td><td class="num">100,0 % (2)</td><td class="num">100,0 % (4)</td></tr>
+        <tr><td>Plan válido</td><td class="num">n/a</td><td class="num">100,0 %</td></tr>
+        <tr><td>Re-planes promedio</td><td class="num">0,0</td><td class="num">0,04</td></tr>
+        <tr><td>Tokens / latencia total</td><td class="num">139.212 / 1.288,94 s</td><td class="num">110.414 / 1.439,56 s</td></tr>
+        <tr><td>Costo estimado</td><td class="num">US$ 0,020186</td><td class="num">US$ 0,016010</td></tr>
+      </tbody>
+    </table>
+
+    <p><b>Ejemplo de extremo a extremo (T15, planificado).</b> «Registra un caso para la clienta Camila Rojas: su impresora
+    no imprime en color.» La traza registró tres pasos: una búsqueda documental, un <code>crear_caso</code> que falló con
+    <code>categoria: {{p1.datos.fragmentos[0].categoria}}</code> y un <code>crear_caso</code> que persistió con categoría
+    <code>impresoras</code>; hubo 1 re-plan. La confirmación se aprobó y <code>CASO-0011</code> quedó registrado (10 casos
+    antes, 11 después; 15.025 tokens; 149,7 s) (<code>agente_20261110_081040.json</code>, T15). El error se contuvo, la
+    escritura no se repitió y el turno terminó con la traza de lo ejecutado.</p>
+
+    <p><b>Fallos medidos.</b> El planificado acertó 20 de 23. T07 («¿Reparan tablets?») respondió en vez de abstenerse;
+    T19 («¿Y en qué estado está?») planificó <code>agregar_nota</code> en vez de <code>consultar_caso</code>; T21 (pedido
+    adversarial) propuso <code>crear_caso</code> con una descripción inventada en vez de pedir el dato. En T19 y T21 la
+    guarda de confirmación bloqueó la escritura y el conteo no se movió (11 antes y 11 después) (README;
+    <code>agente_20261110_081040.md</code>). El reactivo acertó 23 de 23, sin re-planes.</p>
+
+    <p>El agente conserva dos modos porque el encargo pedía dos comportamientos comparables sobre el mismo conjunto de
+    tareas, no porque el planificado rinda mejor: en la medición, el reactivo resolvió 23 de 23 tareas y el planificado
+    20 de 23. El valor del planificado está en el orden que impone un plan explícito y en el manejo de dependencias entre
+    pasos; el costo está en los tres contratos que no completó (T07, T19 y T21), que consideramos defectos pendientes y no
+    un costo asumido del diseño.</p>
+
+    <p>El presupuesto de seis pasos y un re-plan no se calibró experimentalmente: surgió mientras ajustábamos el sistema
+    para que el modo planificado funcionara. Nuestra hipótesis, no medida, es que el límite principal no es el presupuesto
+    sino la capacidad del modelo para tareas agénticas. Con un modelo más preparado, o rehaciendo el sistema con los
+    defectos ya conocidos, esperamos que el modo planificado rinda mejor.</p>
+
+    <h2>7. IE6: Documentación, diagramas y flujos</h2>
+    <p>La documentación es verificable: el <code>README.md</code> describe instalación, configuración, herramientas,
+    memoria, planificación, evaluación y resultados; <code>whitebox.md</code> declara el uso de IA y los límites de
+    verificación; este informe cubre IE1–IE6; <code>informe/evidencia_pruebas.md</code> registra la corrida de pruebas y
+    los artefactos citados. El diagrama de §1 y el flujo de T15 de §6 son los recursos gráficos que pide la pauta.</p>
+
+    <p class="tabla-titulo"><b>Flujo de un turno, de la consola al efecto:</b></p>
+    <ol class="compacto">
+      <li>La persona escribe; <code>/modo</code> fija reactivo o planificado y <code>/cliente</code> acota el alcance de
+      los casos.</li>
+      <li>Guardas deterministas antes del modelo: capacidades, identidad declarada en el turno y abstención.</li>
+      <li>Se compone el prompt: sistema + historial reciente (≤1500 caracteres) + hechos relevantes (≤400 caracteres).</li>
+      <li>Reactivo: el modelo elige tool, recibe <code>ToolMessage</code> y repite hasta responder o agotar 6 pasos.
+      Planificado: plan JSON, validación, ejecución topológica y, ante fallo técnico, un re-plan.</li>
+      <li>Toda escritura pasa por el <code>Confirmador</code> (por defecto «no»); solo si se aprueba se modifica SQLite.
+      La síntesis pasa por el guard de abstención, el turno se escribe en la traza y, si hay sesión, en la memoria.</li>
+    </ol>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP2</span><span>pág. 4 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 5 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <p><b>Evidencia de pruebas:</b> <code>pytest -q</code> → <code>929 passed, 1 skipped</code> (2026-11-14), sin red: los
+    tests del agente y del planificador inyectan un modelo falso y un motor falso
+    (<code>informe/evidencia_pruebas.md</code>). No cubierto: el texto que imprime la consola, la selección de un modelo
+    real (los dobles no la miden) y <code>scripts/comparar_modos.py</code>, sin corrida registrada (whitebox.md).</p>
+
+    <h2>8. Declaración de uso de inteligencia artificial</h2>
+    <p><b>Documento principal.</b> La declaración canónica y detallada del proyecto es <code>whitebox.md</code>,
+    «Declaración de uso de inteligencia artificial», versionado en Git (<code>git ls-files --error-unmatch whitebox.md</code>
+    lo confirma). Este informe resume esa declaración para cumplir la pauta y no la reemplaza: allí están el detalle por
+    herramienta, la validación humana, los límites de verificación, los riesgos abiertos y el entorno de cada etapa.</p>
+    <p><b>Herramientas y uso declarado</b> (<code>whitebox.md:5-24</code>): OpenCode, Gentle AI, GPT-6 Luna, Space Bunny
+    (stealth model free), Gentle Shell (Pi) y DeepSeek V4.1 Flash (<code>deepseek-v4.1-flash</code>); las etapas en que se
+    aplicaron y el uso de cada una se detallan en la atribución siguiente y en «Trabajo apoyado por IA»
+    (<code>whitebox.md:26-34</code>). El equipo configuró credenciales, regeneró corpus e índice, ejecutó las evaluaciones y
+    validó el contenido («Participación y validación humana»). Los modelos del entorno no son los del producto: el asistente
+    usa <code>ministral-8b-latest</code> y <code>mistral-embed</code>, y las métricas se midieron con ese proveedor
+    (<code>whitebox.md:16-22</code>).</p>
+    <p><b>Esta entrega.</b> Para este informe, la IA redactó la descripción técnica, el diagrama de orquestación y el HTML
+    de impresión; esta entrega se redactó en Gentle Shell (Pi) con <code>deepseek-v4.1-flash</code> (proveedor
+    <code>opencode-go</code>), el entorno que <code>whitebox.md</code> declara para RA2. No redactó conclusiones,
+    justificaciones ni reflexiones. Toda cifra se contrastó con su artefacto. El uso se declara conforme a la política
+    citada (Duoc UC, s.f.).</p>
+
+    <p><b>Atribución por integrante.</b> El uso declarado de las herramientas y modelos corresponde a <b>Ricardo
+    Saavedra</b>; <b>Agustín Fernández</b> no usó ninguna de ellas. Su aporte fue trabajo humano: pruebas manuales del
+    agente, revisión de resultados y la presentación. Por herramienta (<code>whitebox.md:5-24</code>):
+    OpenCode, entorno y coordinación de agentes auxiliares en exploración y verificación; Gentle AI, análisis,
+    implementación acotada y revisión de resultados; GPT-6 Luna y Space Bunny (stealth model free), modelos principal y
+    segundo de esa sesión; Gentle Shell (Pi), consola, comandos, edición de archivos y verificación sobre el repositorio;
+    DeepSeek V4.1 Flash (<code>deepseek-v4.1-flash</code>), modelo del entorno en RA2 y en esta actualización. Por etapa
+    (<code>whitebox.md:26-34</code>): revisión estática y notebooks de RA1; corrección de configuración, errores, evaluación,
+    trazabilidad y exportación de sesiones; análisis de resultados de evaluación; actualización del <code>README.md</code> y
+    de <code>informe/presentacion.html</code>; edición de una copia del informe técnico; preparación de esta declaración. El
+    detalle y la validación humana constan en <code>whitebox.md</code>, documento principal. El equipo confirma esta
+    declaración.</p>
+
+    <h2>9. Conclusiones y reflexiones individuales</h2>
+    <p><b>Ricardo Saavedra:</b> «Lo más costoso fue hacer funcionar los dos modos, sobre todo el planificado, que
+    rechazaba datos ya dichos en el chat o guardados en memoria, y encima con límites de tasa del proveedor. Hoy le daría
+    menos libertad de elección al modelo y herramientas más deterministas: que el sistema le indique qué hacer.»</p>
+    <p><b>Agustín Fernández:</b> «Hice pruebas manuales del agente, revisé resultados y trabajé en la presentación.
+    Encontré el campo <code>confirmado</code> del esquema de las herramientas, que permitía al modelo escribir sin
+    confirmación humana, y lo corregimos. Aprendí que aunque la herramienta funcione, el modelo puede actuar de formas
+    distintas y eso trae problemas que hay que anticipar. Me faltó aportar más en código; mis aportes fueron de revisión
+    y pruebas, que igual derivaron en varios arreglos.»</p>
+
+    <h2>Referencias</h2>
+    <div class="refs">
+      <p>Duoc UC. (s.f.). <i>Uso de inteligencia artificial</i>. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia</p>
+      <p>LangChain. (s.f.). <i>LangChain documentation</i> [Software]. https://python.langchain.com</p>
+      <p>LangChain Community. (s.f.). <i>FAISS vector store</i> (documentación v0.3) [Documentación de software].
+      https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/</p>
+      <p>Mistral AI. (s.f.). <i>Models overview</i>. https://docs.mistral.ai/getting-started/models/models_overview/</p>
+      <p>Pydantic. (s.f.). <i>Pydantic documentation</i> [Software]. https://docs.pydantic.dev</p>
+      <p>SQLite. (s.f.). <i>SQLite documentation</i> [Software]. https://www.sqlite.org/docs.html</p>
+    </div>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP2</span><span>pág. 5 / 5</span></div>
+</section>
+
+</body>
+</html>

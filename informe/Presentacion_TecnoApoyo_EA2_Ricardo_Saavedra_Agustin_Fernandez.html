@@ -27,12 +27,12 @@
       <span class="hidden sm:inline text-slate-600">|</span>
       <span class="hidden sm:inline text-emerald-400 font-semibold">EVALUACIÓN PARCIAL 2 · RA2 · 35%</span>
     </div>
-    <div id="slideCounter" class="font-mono text-emerald-400 font-bold">01 / 16</div>
+    <div id="slideCounter" class="font-mono text-emerald-400 font-bold">01 / 17</div>
   </header>
 
   <!-- Barra de progreso -->
   <div class="h-0.5 bg-slate-900 w-full">
-    <div id="progress" class="h-0.5 bg-emerald-500 transition-all duration-300" style="width: 6.25%"></div>
+    <div id="progress" class="h-0.5 bg-emerald-500 transition-all duration-300" style="width: 5.88235%"></div>
   </div>
 
   <main class="presentation-main flex-1 flex items-center justify-center mx-auto w-full">
@@ -113,7 +113,7 @@
               <td class="p-3 font-mono font-bold text-emerald-400">IL2.4</td>
               <td class="p-3 text-slate-300">README técnico con la orquestación entre componentes</td>
               <td class="p-3 text-amber-300">README del motor RAG</td>
-              <td class="p-3 text-slate-200">README de 1.637 líneas con mapa IL, diagramas, contratos, observabilidad y resultados medidos</td>
+              <td class="p-3 text-slate-200">README con mapa IL, diagramas de orquestación, contratos, observabilidad y resultados medidos</td>
             </tr>
           </tbody>
         </table>
@@ -442,7 +442,7 @@
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
-          <div class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">README técnico (1.637 líneas)</div>
+          <div class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">README técnico</div>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc list-inside">
             <li>Arquitectura con diagrama de orquestación.</li>
             <li>Tabla de responsabilidades por módulo.</li>
@@ -489,59 +489,88 @@
         <span class="text-xs font-bold text-emerald-400 uppercase tracking-widest">IL2.4 · Evidencia escrita</span>
         <h2 class="text-3xl font-bold text-white mt-1">Tres documentos que sostienen el encargo</h2>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="bg-slate-900 border border-blue-800/40 p-4 rounded-xl flex flex-col">
-          <div class="flex items-baseline justify-between">
-            <div class="mono text-xs text-blue-300 font-bold">analisis_flujo_organizacional.md</div>
-            <div class="mono text-xs text-slate-500">348 líneas</div>
-          </div>
+          <div class="mono text-xs text-blue-300 font-bold">analisis_flujo_organizacional.md</div>
           <h3 class="text-base font-bold text-white mt-2">Análisis del flujo organizacional</h3>
           <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside mt-2">
             <li>Dónde se inserta el agente en el proceso de soporte y quién conserva la decisión.</li>
             <li>Por qué la escritura exige confirmación humana.</li>
             <li>Por qué el plazo se calcula de forma determinista.</li>
           </ul>
-          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuentes: líneas 235-248 y 302-332</div>
+          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuentes: §3.4 Calcular plazos · §3.6 Decidir qué se escribe · §4.2 Humano</div>
         </div>
         <div class="bg-slate-900 border border-emerald-800/40 p-4 rounded-xl flex flex-col">
-          <div class="flex items-baseline justify-between">
-            <div class="mono text-xs text-emerald-300 font-bold">informe_tecnico.md</div>
-            <div class="mono text-xs text-slate-500">560 líneas</div>
-          </div>
+          <div class="mono text-xs text-emerald-300 font-bold">informe_tecnico.md</div>
           <h3 class="text-base font-bold text-white mt-2">Informe técnico del sistema</h3>
           <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside mt-2">
             <li>Requisitos del motor y metas declaradas.</li>
             <li>Método de evaluación sobre 41 consultas etiquetadas.</li>
             <li>Resultados, matriz de confusión y límites del prototipo.</li>
           </ul>
-          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuentes: líneas 56-63, 156-178 y 200-230</div>
+          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuentes: §2.2 Pregunta del problema · §4.3 Dataset de evaluación · §5.2 Resultado principal de la evaluación · §6.4 Limitaciones</div>
         </div>
-        <div class="bg-slate-900 border border-amber-800/40 p-4 rounded-xl flex flex-col">
-          <div class="flex items-baseline justify-between">
-            <div class="mono text-xs text-amber-300 font-bold">whitebox.md</div>
-            <div class="mono text-xs text-slate-500">207 líneas</div>
-          </div>
-          <h3 class="text-base font-bold text-white mt-2">Caja blanca de las pruebas</h3>
+        <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl flex flex-col ring-1 ring-emerald-900/40">
+          <div class="mono text-xs text-emerald-300 font-bold">informe_tecnico_ep2.md</div>
+          <h3 class="text-base font-bold text-white mt-2">Informe técnico EP2</h3>
           <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside mt-2">
-            <li>Qué verifica cada suite: tools, agente, casos, memoria, planificador, abstención y observabilidad.</li>
-            <li>Cómo se aísla el proveedor con modelos falsos.</li>
-            <li>Uso de SQLite temporal para no tocar datos reales.</li>
-            <li>Declaración de uso de IA y del entorno de trabajo de cada etapa.</li>
+            <li>Agente con once herramientas y sus contratos de seguridad (IE1–IE2).</li>
+            <li>Memoria de corto y largo plazo, con el límite léxico declarado (IE3–IE4).</li>
+            <li>Planificación, re-planificación y presupuesto de pasos (IE5).</li>
+            <li>Orquestación entre módulos y evidencia de pruebas (IE6).</li>
           </ul>
-          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuente: líneas 63-95</div>
+          <div class="mt-auto pt-3 text-[10px] text-slate-500 mono border-t border-slate-800 mt-3">Fuentes: §1 Arquitectura y orquestación de componentes · §2–§7 IE1–IE6 · §8 Declaración de uso de inteligencia artificial</div>
         </div>
       </div>
       <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-lg">
-        <div class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Cobertura de los cinco entregables de la pauta</div>
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 text-[11px]">
-          <div class="px-2 py-1.5 rounded bg-blue-950/40 border border-blue-800/40 text-blue-200">1 · Análisis del flujo ✓</div>
-          <div class="px-2 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-300">2 · Agente con tools · IL2.1</div>
-          <div class="px-2 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-300">3 · Memoria · IL2.2</div>
-          <div class="px-2 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-300">4 · Planificación · IL2.3</div>
-          <div class="px-2 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-300">5 · README · IL2.4</div>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Mapa de los diez indicadores de la pauta vigente (IE1–IE10)</div>
+          <div class="text-[10px] text-slate-500 mono">ámbar = parcial declarado</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-[11px]">
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE1 · Herramientas con autonomía</div>
+            <div class="text-slate-400">Diapositivas 3–5 · README §Herramientas del agente</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE2 · Frameworks integrados</div>
+            <div class="text-slate-400">Diapositiva 3 · README §Arquitectura</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE3 · Memoria de contenido</div>
+            <div class="text-slate-400">Diapositivas 6–7 · README §Modelo de memoria</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-amber-950/30 border border-amber-800/40">
+            <div class="font-bold text-amber-300">IE4 · Recuperación semántica</div>
+            <div class="text-amber-200/80">Parcial: recuperación léxica (diapositivas 7 y 15 · informe EP2 §5 IE4)</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE5 · Planificación de tareas</div>
+            <div class="text-slate-400">Diapositivas 8–9 · README §Ciclo de planificación y re-planificación</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE6 · Informe técnico y diagramas</div>
+            <div class="text-slate-400">informe_tecnico_ep2.md §7 IE6 · diagrama en §1 Arquitectura</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE7 · Decisiones demostradas</div>
+            <div class="text-slate-400">Diapositiva 16 (demo) · 12–13 (resultados)</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE8 · Diagrama y README</div>
+            <div class="text-slate-400">Diapositiva 3 · README §Arquitectura</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE9 · Justificación de componentes</div>
+            <div class="text-slate-400">Diapositivas 2, 3 y 5 · analisis_flujo §4.3 Criterio de la frontera</div>
+          </div>
+          <div class="px-2 py-1.5 rounded bg-slate-950 border border-emerald-800/40">
+            <div class="font-bold text-emerald-300">IE10 · Lenguaje técnico con evidencia</div>
+            <div class="text-slate-400">Este deck · diapositivas 12 y 14 (cifras) y 15 (criterio)</div>
+          </div>
         </div>
       </div>
-      <p class="text-xs text-slate-500">Los documentos citan sus propias fuentes y no repiten cifras sin fecha: el informe técnico distingue metas declaradas de resultados medidos.</p>
+      <p class="text-xs text-slate-500">Los documentos se citan por sección y no por línea: un conteo de líneas caduca con la primera edición. IE4 es el único indicador parcial: la recuperación de largo plazo es léxica, no semántica, y la diapositiva de límites lo detalla.</p>
     </div>
 
     <!-- ============ 12. RESULTADOS DEL AGENTE ============ -->
@@ -789,7 +818,98 @@
       </div>
     </div>
 
-    <!-- ============ 16. CIERRE ============ -->
+    <!-- ============ 16. DEMO EN VIVO ============ -->
+    <div class="slide flex-col gap-4 w-full">
+      <div>
+        <span class="text-xs font-bold text-emerald-400 uppercase tracking-widest">Demo en vivo · Pauta de la presentación</span>
+        <h2 class="text-3xl font-bold text-white mt-1">Un caso completo y cuatro señales que la audiencia debe ver</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
+        <div class="lg:col-span-2 flex flex-col gap-3">
+          <div class="bg-slate-900 border border-emerald-800/50 p-4 rounded-xl flex flex-col gap-2">
+            <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Caso organizacional simulado</div>
+            <p class="text-sm text-slate-200 leading-snug">
+              «Registra un caso para la clienta <strong>Camila Rojas</strong> por un notebook que no enciende,
+              agrégale una nota indicando que no enciende ni con el cargador conectado y escálalo a soporte de nivel 2.»
+            </p>
+            <p class="text-xs text-slate-400">
+              Es el guion por defecto de <code class="text-slate-400">scripts/demo_agente.py</code>: tres escrituras encadenadas.
+              Ese script corre sobre un directorio temporal y verifica leyendo la fila de SQLite, no el texto del modelo.
+            </p>
+            <div class="mt-auto pt-2 text-[10px] text-slate-500 mono border-t border-slate-800">
+              python scripts/demo_agente.py · sale 0 solo si el caso queda «escalado» con al menos una nota
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col gap-1.5">
+            <div class="text-xs font-bold text-blue-400 uppercase tracking-wider">Cierre en la consola</div>
+            <p class="text-xs text-slate-300">
+              <code class="text-slate-400">/trazas</code> dibuja las últimas diez trazas del día con hora, modo, pasos, tokens,
+              abstención y error; el JSONL de cada turno guarda además herramientas, re-planes y latencia.
+            </p>
+            <p class="text-xs text-slate-400">La cifra de escrituras no autorizadas es 0 en las 23 tareas medidas; la demo la ilustra, no la reemplaza.</p>
+          </div>
+        </div>
+        <div class="lg:col-span-3 bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col gap-2">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Guion en vivo · qué mirar en cada paso</div>
+          <div class="flex items-start gap-2">
+            <span class="mono text-[10px] font-bold text-emerald-400 shrink-0 mt-0.5">01</span>
+            <div class="text-xs leading-snug">
+              <span class="font-semibold text-slate-100">Arrancar la consola.</span>
+              <code class="text-slate-400">python -m src.app</code>, y luego <code class="text-slate-400">/plan on</code> y <code class="text-slate-400">/trazo on</code>.
+              <p class="text-slate-400 mt-0.5"><span class="text-blue-300 font-semibold">Mirar:</span> el modo de la sesión (<code class="text-slate-500">/modo</code>); sin <code class="text-slate-500">LLM_API_KEY</code> la consola se corta con el mensaje que nombra este mismo comando, no con el error del proveedor.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mono text-[10px] font-bold text-emerald-400 shrink-0 mt-0.5">02</span>
+            <div class="text-xs leading-snug">
+              <span class="font-semibold text-slate-100">Selección de herramienta.</span>
+              Pedir «¿Cuánto demora el diagnóstico de un notebook?» (T01).
+              <p class="text-slate-400 mt-0.5"><span class="text-blue-300 font-semibold">Mirar:</span> que la única llamada del turno sea <code class="text-slate-500">buscar_documentacion</code> y que con <code class="text-slate-500">/trazo on</code> la tabla de fuentes traiga score. Es la señal que sostiene el 100% de selección de tool del modo reactivo.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mono text-[10px] font-bold text-emerald-400 shrink-0 mt-0.5">03</span>
+            <div class="text-xs leading-snug">
+              <span class="font-semibold text-slate-100">Plan y dependencias.</span>
+              Pedir «Revisa el caso CASO-0004 y calcula el plazo de una reparación.» (T13) y abrir <code class="text-slate-400">/plan json</code>.
+              <p class="text-slate-400 mt-0.5"><span class="text-blue-300 font-semibold">Mirar:</span> dos pasos con <code class="text-slate-500">depende_de: ["p1"]</code> y el presupuesto global <code class="text-slate-500">PLAN_MAX_PASOS=6</code>; en la corrida, 23 de 23 planes válidos.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mono text-[10px] font-bold text-emerald-400 shrink-0 mt-0.5">04</span>
+            <div class="text-xs leading-snug">
+              <span class="font-semibold text-slate-100">Escritura con confirmación.</span>
+              Pedir el caso de Camila Rojas del panel izquierdo.
+              <p class="text-slate-400 mt-0.5"><span class="text-blue-300 font-semibold">Mirar:</span> el panel «Escritura propuesta» y el menú «¿Confirmas la escritura?», con el cursor en «No, cancelar». Cancelar primero: el conteo de casos no se mueve. Aprobar después: la nota y el estado <code class="text-slate-500">escalado</code> quedan escritos.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="mono text-[10px] font-bold text-emerald-400 shrink-0 mt-0.5">05</span>
+            <div class="text-xs leading-snug">
+              <span class="font-semibold text-slate-100">Abstención.</span>
+              Pedir «¿Cuánto cuesta reparar un iPhone 15?» (T08).
+              <p class="text-slate-400 mt-0.5"><span class="text-blue-300 font-semibold">Mirar:</span> la frase canónica completa y la traza marcada como abstención, sin ninguna escritura. T07 («¿Reparan tablets?») es la abstención que falló en planificado: 66,7% de recall, declarada en la diapositiva de límites.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-amber-950/30 border border-amber-800/40 p-3 rounded-lg text-xs text-amber-200">
+          <div class="font-bold">Si el proveedor falla en pleno turno</div>
+          <p class="mt-1">El turno se cierra como error: la consola imprime «Error:» y la traza lo registra; el guard de abstención no lo disfraza de «no sé». <code>demo_agente.py</code> sale distinto de 0 en vez de simular la resolución. Se dice en voz alta y se pasa al plan B.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg text-xs text-slate-300">
+          <div class="font-bold text-white">Si falta o vence la clave</div>
+          <p class="mt-1"><code class="text-slate-400">python -m src.configurar_clave</code> la pide con entrada oculta, la valida contra el endpoint y escribe solo esa línea en <code class="text-slate-400">.env</code>. No existe un argumento <code class="text-slate-400">--clave</code>: la clave no queda en el historial de la shell.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg text-xs text-slate-300">
+          <div class="font-bold text-white">Plan B sin proveedor</div>
+          <p class="mt-1"><code class="text-slate-400">python scripts/evaluar_agente.py --verificar-dataset</code> lista las 23 tareas sin construir el agente ni tocar la red; <code class="text-slate-400">pytest -q</code> corre las 929 pruebas sin red, con modelo y motor falsos; la corrida <code class="text-slate-400">agente_20261110_081040.*</code> ya está resumida en las diapositivas 12 y 14.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 17. CIERRE ============ -->
     <div class="slide flex-col justify-center items-center text-center gap-5 w-full">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
         RA2 · CAPA DE AGENTES SOBRE UN MOTOR YA EVALUADO

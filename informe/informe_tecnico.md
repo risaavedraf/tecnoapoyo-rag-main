@@ -24,8 +24,8 @@ endpoint compatible con OpenAI: `ministral-8b-latest` para generación y
 `mistral-embed` (1024 dimensiones) para los embeddings, sobre
 `https://api.mistral.ai/v1`. En un dataset de **41 consultas etiquetadas** se
 obtuvo una exactitud de **92,7%**, con precisión de **96,7%** y sensibilidad de
-**93,5%**, especificidad de **90,0%** —1 falso positivo sobre 10 consultas de
-abstención— y una tasa de acierto del **100,0% (31/31 consultas respondibles)**
+**93,5%**, especificidad de **90,0%** (1 falso positivo sobre 10 consultas de
+abstención) y una tasa de acierto del **100,0% (31/31 consultas respondibles)**
 en top-3. Son las métricas medidas el 9 de noviembre de 2026
 (`evaluation/results/evaluacion_2026-11-09_20-40-09.json`), en la corrida
 posterior a la corrección del alias de `telefono` en la frontera de dominio: ese
@@ -227,13 +227,13 @@ alias de `telefono`: mide ese efecto, no lo proyecta.
 | Latencia promedio | tiempo por consulta | **2,06 s** |
 | Latencia máxima | peor caso observado | **3,29 s** |
 | Tiempo total de la prueba | 41 consultas | **1.284,4 s** |
-| Consultas con error del proveedor | — | **0** |
+| Consultas con error del proveedor | n/a | **0** |
 
 > **Nota sobre la tasa de acierto @3**: es una *tasa de acierto* (hit rate),
 > es decir, indica si al menos un documento esperado aparece dentro del top-3;
 > no es una métrica consciente del orden (*rank-aware*). El 100,0% corresponde
 > a 31 de 31 consultas respondibles; la consulta que antes no llegaba al top-3
-> —"¿En qué horario atienden por teléfono?"— vuelve a recuperar, porque el
+> "¿En qué horario atienden por teléfono?" vuelve a recuperar, porque el
 > alias que la cortaba ya no está en la frontera de dominio. Las 10 consultas de
 > abstención no tienen documentos esperados asociados. Dado el tamaño acotado
 > del corpus y de la muestra, este resultado describe únicamente el conjunto
@@ -255,8 +255,8 @@ noviembre se agregó la frontera de dominio `PRODUCTOS_FUERA_DE_ALCANCE` (commit
 que el corpus no documenta. No cambió el modelo: las corridas usan
 `ministral-8b-latest` y `mistral-embed` sobre el mismo índice. Ese guard movió
 dos veredictos respecto de septiembre: "¿Atienden celulares?" pasó de
-responderse a abstenerse —la corrección esperada, que explica la subida de
-especificidad— y "¿En qué horario atienden por teléfono?" pasó de responderse a
+responderse a abstenerse (la corrección esperada, que explica la subida de
+especificidad) y "¿En qué horario atienden por teléfono?" pasó de responderse a
 abstenerse porque `telefono` y `telefonos` figuraban entre los alias de
 `celular`. El segundo movimiento era un error del guard, no una mejora.
 
@@ -281,8 +281,8 @@ igual: precisión 96,7%, sensibilidad 93,5% y acierto @3 100,0%.
   se abstiene cuando corresponde. Para una pyme este es el punto más
   crítico, porque un compromiso falso tiene impacto legal/comercial directo.
   El FP es "¿Con quién hablo para reclamar a la central?" (0,6072): el
-  documento recuperado era temáticamente cercano —el procedimiento de reclamos
-  por garantía—, pero la intención del usuario queda fuera del alcance
+  documento recuperado era temáticamente cercano (el procedimiento de reclamos
+  por garantía), pero la intención del usuario queda fuera del alcance
   documentado. Es la limitación honesta de un umbral de similitud puro: la
   similitud no distingue "parecido a un documento" de "parecido a un
   documento pero fuera de alcance para responder". En esta corrida el umbral
@@ -291,17 +291,17 @@ igual: precisión 96,7%, sensibilidad 93,5% y acierto @3 100,0%.
   positivo de septiembre ("¿Atienden celulares?") ya no existe: la frontera de
   dominio lo corta antes de recuperar, porque ahí el producto sí es un equipo.
 - **Sensibilidad 93,5%**: 29 de 31 consultas respondibles se respondieron
-  correctamente. Los 2 FN son del modelo —"¿Mi garantía cubre si se me
+  correctamente. Los 2 FN son del modelo: "¿Mi garantía cubre si se me
   cayó té al teclado?" (0,6980) y "¿Los datos que respaldan se borran
-  después?" (0,6896)—: ambos puntajes están claramente por sobre el corte —de
-  hecho, por encima de varias abstinencias correctas del mismo conjunto— y la
+  después?" (0,6896). Ambos puntajes están claramente por sobre el corte (de
+  hecho, por encima de varias abstinencias correctas del mismo conjunto) y la
   recuperación entregó el documento esperado dentro del top-3; el modelo se
   abstuvo igualmente, devolviendo la frase canónica pese a tener contexto
   pertinente delante. Se trata, por tanto, de un problema de **calibración de la
   instrucción** y no de recuperación ni de umbral (§6.2). El tercer falso
-  negativo de la corrida anterior —"¿En qué horario atienden por teléfono?",
+  negativo de la corrida anterior ("¿En qué horario atienden por teléfono?",
   que recuperó **cero** documentos porque la frontera de dominio la cortó antes
-  de buscar— era el defecto de alias descrito en §5.2 y ya no está: esta corrida
+  de buscar) era el defecto de alias descrito en §5.2 y ya no está: esta corrida
   lo cuenta como TP, y es la única diferencia entre las dos matrices.
 - **Tasa de acierto @3 100,0%**: el documento esperado apareció en el top-3 en
   las 31 consultas respondibles. El resultado corresponde a este
@@ -330,16 +330,16 @@ las consultas que llegaron a la recuperación**. Los valores `top_score` del
 archivo de evidencia van de **0,5746 a 0,8671**; con el umbral de 0,45
 informado, ninguna habría quedado por debajo del corte. Además, 38 de las 41
 consultas registran tokens mayores que cero. Como el motor asigna cero tokens a
-una consulta detenida por el umbral —y también a una cortada por la frontera de
-dominio, que ni consulta el índice—, esas 38 llegaron al modelo de lenguaje y
+una consulta detenida por el umbral (y también a una cortada por la frontera de
+dominio, que ni consulta el índice), esas 38 llegaron al modelo de lenguaje y
 las 3 restantes no. El valor efectivo del umbral, sin embargo, no quedó guardado
 en el JSON.
 
 Con los puntajes observados, cualquier umbral de hasta 0,57 habría dejado pasar
 las 38 consultas que recuperaron. Por eso, el valor de 0,45 no tuvo un efecto
 observable en esta corrida y no puede considerarse un óptimo empírico. **La
-abstención observada provino de la capa de generación** —la instrucción al
-modelo y la frase canónica— y, en 2 de las 10 consultas de abstención, de la
+abstención observada provino de la capa de generación** (la instrucción al
+modelo y la frase canónica) y, en 2 de las 10 consultas de abstención, de la
 frontera de dominio, que las cortó antes de recuperar; no de un corte numérico
 sobre el score de recuperación.
 
@@ -370,9 +370,9 @@ consultas respondibles según sus puntajes. Es una hipótesis basada en los
 resultados almacenados, no una corrida con ese umbral: debe verificarse mediante
 una nueva evaluación y no demuestra que el corte generalice.
 
-La implicación de diseño es directa. El diseño de **tres capas** —frontera de
+La implicación de diseño es directa. El diseño de **tres capas** (frontera de
 dominio antes de recuperar, corte por similitud en la recuperación e instrucción
-en la generación— existe en el código; **esta corrida ejercitó la frontera de
+en la generación) existe en el código; **esta corrida ejercitó la frontera de
 dominio y la capa de instrucción, no el umbral**. El primer umbral con una
 decimal que excluiría una consulta es 0,60 (con 0,57 no se excluye ninguna); la
 consulta "¿Me pueden recomendar un abogado?" tiene un score de 0,5746 y ya se
@@ -388,18 +388,18 @@ ejercitó esta capa (§6.4).
 
 La corrida de evaluación (41 consultas) registró **15.961 tokens de entrada**
 y **1.722 de salida** para las llamadas de generación. Al aplicar las tarifas
-de referencia de GPT-4o-mini —**145 CLP/M** (entrada) y **580 CLP/M** (salida)—,
-el costo estimado es el siguiente. No es un registro de facturación de Mistral
-y no incluye el costo de las llamadas de embeddings.
+de referencia de GPT-4o-mini, es decir, **145 CLP/M** de entrada y
+**580 CLP/M** de salida, el costo estimado es el siguiente. No es un registro
+de facturación de Mistral y no incluye el costo de las llamadas de embeddings.
 
 | Concepto | Cálculo | Valor |
 |----------|---------|-------|
-| Tokens de entrada (41 consultas) | — | 15.961 |
-| Tokens de salida | — | 1.722 |
+| Tokens de entrada (41 consultas) | n/a | 15.961 |
+| Tokens de salida | n/a | 1.722 |
 | Costo estimado de entrada | 15.961/1e6 × 145 | `$2,31 CLP` |
 | Costo estimado de salida | 1.722/1e6 × 580 | `$1,00 CLP` |
 | **Costo estimado de generación** | 2,31 + 1,00 | **`$3,31 CLP` (≈ `$3 CLP` redondeado al peso)** |
-| Latencia media por consulta | — | 2,50 s |
+| Latencia media por consulta | n/a | 2,50 s |
 
 El consumo medio fue de **≈389 tokens de entrada por consulta** (15.961 / 41).
 Esta estimación permite dimensionar el uso de tokens de generación, pero no
@@ -462,8 +462,8 @@ consultas de abstención (corrida del 9 de noviembre de 2026,
 
 El criterio de éxito de RF2 exigía **una especificidad de 100% en las consultas
 no cubiertas**, y el resultado medido queda por debajo de ese umbral. La brecha
-no proviene de la recuperación —que localizó el documento esperado en las 31
-consultas respondibles— sino de la
+no proviene de la recuperación (que localizó el documento esperado en las 31
+consultas respondibles) sino de la
 ausencia de una capa que discrimine la intención del usuario antes de aceptar
 una coincidencia temática. La frontera de dominio es un primer paso en esa
 dirección, pero es una lista enumerativa: acierta cuando el producto está
@@ -492,9 +492,9 @@ teléfono antes de corregirse (§5.2).
 
 **Reflexión sobre el proceso de diseño (IE8)**: la decisión más importante no
 fue arquitectónica sino de límites: definir explícitamente *qué no debe
-responder el sistema*. Eso guió el diseño de tres capas de abstinencia —frontera
+responder el sistema*. Eso guió el diseño de tres capas de abstinencia (frontera
 de dominio antes de recuperar, corte por similitud en la recuperación e
-instrucción en la generación— y la elección de métricas (especificidad y falsos
+instrucción en la generación) y la elección de métricas (especificidad y falsos
 positivos); con el conjunto disponible se logró ejercitar la frontera de dominio
 y la capa de instrucción, no el umbral (§6.2), lo que deja esa capa como trabajo
 futuro declarado y no como una capacidad demostrada. La frontera de dominio, a
@@ -503,8 +503,8 @@ de más si incluye una palabra que no es un equipo, como ocurrió con el teléfo
 (§5.2). La migración hacia la **API de Mistral** fue una decisión deliberada de
 portabilidad, no un cambio
 de arquitectura: el mismo stack (LangChain + FAISS + RetrievalQA) se trasplantó
-modificando solo la configuración —endpoint, clave e identificadores de
-modelo—. La corrida permitió medir tokens y latencia de generación; el costo se
+modificando solo la configuración (endpoint, clave e identificadores de
+modelo). La corrida permitió medir tokens y latencia de generación; el costo se
 presenta como una estimación referencial y no como facturación real (§6.3).
 También dejó la lección central del proyecto:
 con la recuperación resuelta, el error residual no es de conocimiento sino de
@@ -512,31 +512,35 @@ con la recuperación resuelta, el error residual no es de conocimiento sino de
 
 ## Referencias
 
-[1] P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive
-NLP Tasks", en *Advances in Neural Information Processing Systems* (NeurIPS),
-2020.
+Amodei, D., Olah, C., Steinhardt, J., et al. (2016). *Concrete problems in AI
+safety* (arXiv:1606.06565). arXiv. https://arxiv.org/abs/1606.06565
+[falta: nombrar todos los autores; APA 7 no admite «et al.» en la lista]
 
-[2] J. Chen, H. Lin, X. Han et al., "Benchmarking Large Language Models in
-Retrieval-Augmented Generation", *arXiv preprint arXiv:2309.01431*, 2023.
+Chen, J., Lin, H., Han, X., et al. (2023). *Benchmarking large language
+models in retrieval-augmented generation* (arXiv:2309.01431). arXiv.
+https://arxiv.org/abs/2309.01431
+[falta: nombrar todos los autores; APA 7 no admite «et al.» en la lista]
 
-[3] D. Amodei, C. Olah, J. Steinhardt et al., "Concrete Problems in AI
-Safety", *arXiv preprint arXiv:1606.06565*, 2016.
+LangChain. (s.f.). *LangChain documentation* [Software]. Recuperado en
+septiembre de 2026, de https://python.langchain.com
 
-[4] Mistral AI, "Models overview: modelos de generación y de embeddings
-disponibles en la plataforma", https://docs.mistral.ai/getting-started/models/models_overview/
-(accedido en septiembre de 2026).
+LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3)
+[Documentación de software]. Recuperado en septiembre de 2026, de
+https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/
 
-[5] Ollama, "Ollama: Run Llama, Mistral, and other models locally",
-https://ollama.com (accedido en septiembre de 2026). Referencia histórica:
-documenta la configuración local previa a la migración descrita en §7; no
-corresponde al runtime actual.
+Lewis, P., et al. (2020). Retrieval-augmented generation for
+knowledge-intensive NLP tasks. En *Advances in Neural Information Processing
+Systems* (NeurIPS).
+[falta: nombrar todos los autores; volumen, páginas y editorial]
 
-[6] LangChain, "LangChain Documentation", https://python.langchain.com
-(accedido en septiembre de 2026).
+Mistral AI. (s.f.). *Models overview: modelos de generación y de embeddings
+disponibles en la plataforma*. Recuperado en septiembre de 2026, de
+https://docs.mistral.ai/getting-started/models/models_overview/
 
-[7] LangChain Community, "FAISS vector store",
-https://python.langchain.com/docs/integrations/vectorstores/faiss (accedido
-en septiembre de 2026).
+Ollama. (s.f.). *Ollama: Run Llama, Mistral, and other models locally*.
+Recuperado en septiembre de 2026, de https://ollama.com
+Nota: referencia histórica, documenta la configuración local previa a la
+migración descrita en §7 y no corresponde al runtime actual.
 
 ---
 

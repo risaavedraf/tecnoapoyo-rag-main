@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boceto 01 — Sesión de consola (wireframe)</title>
+<style>
+  :root{
+    --ink:#22262a; --mid:#5c646c; --soft:#8b939b;
+    --line:#b0b7be; --hair:#dde1e5; --paper:#ffffff; --fill:#f4f5f6;
+    --accent:#2f5f8f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;width:1200px;height:800px}
+  .page{width:1200px;height:800px;padding:18px 22px 16px;display:flex;flex-direction:column}
+  /* ---------- encabezado ---------- */
+  .head{display:flex;justify-content:space-between;align-items:flex-end;
+        border-bottom:1px solid var(--ink);padding-bottom:7px;margin-bottom:12px}
+  .head h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.01em}
+  .head h1 .n{font-family:Consolas,monospace;color:var(--accent);margin-right:6px}
+  .head .sub{font-size:10px;color:var(--mid);margin-top:2px}
+  .head .tag{font-size:9px;color:var(--mid);letter-spacing:.08em;text-transform:uppercase;
+             border:1px solid var(--line);padding:3px 7px;border-radius:2px;white-space:nowrap}
+  /* ---------- grilla ---------- */
+  .grid{display:grid;grid-template-columns:1fr 372px;gap:16px;flex:1;min-height:0}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  /* ---------- ventana de consola ---------- */
+  .win{border:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column;min-height:0;flex:1}
+  .win-bar{display:flex;justify-content:space-between;align-items:center;
+           background:var(--fill);border-bottom:1px solid var(--line);
+           padding:4px 9px;font-family:Consolas,monospace;font-size:9.5px;color:var(--mid);
+           letter-spacing:.04em}
+  .win-body{padding:9px 11px 10px;font-family:Consolas,"Cascadia Mono",monospace;
+            font-size:11px;line-height:1.5;flex:1;min-height:0}
+  .ln{margin:0;white-space:pre-wrap;word-break:break-word}
+  .kv{padding-left:2ch}
+  .dim{color:var(--mid)}
+  .ital{font-style:italic;color:var(--mid)}
+  .b{font-weight:700}
+  .sp{height:7px}
+  /* paneles tipo rich (título sobre el borde) */
+  .panel{position:relative;border:1px solid var(--line);padding:11px 10px 8px;margin:10px 0 4px}
+  .panel-title{position:absolute;top:-6px;left:7px;background:var(--paper);padding:0 4px;
+               font-size:9.5px;color:var(--ink);letter-spacing:.02em}
+  .stack{display:flex;flex-direction:column;gap:0}
+  /* ---------- tablas ---------- */
+  .tbl{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:10px}
+  .tbl th{text-align:left;font-weight:600;color:var(--mid);border-bottom:1px solid var(--line);
+          padding:2px 6px 3px 0;letter-spacing:.02em}
+  .tbl td{padding:2px 6px 2px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+  .tbl td.r,.tbl th.r{text-align:right;padding-right:0}
+  .tbl .t{color:var(--mid)}
+  /* ---------- tarjetas laterales ---------- */
+  .card{border:1px solid var(--line);padding:9px 10px;background:var(--paper)}
+  .card h2{font-size:9.5px;margin:0 0 7px;letter-spacing:.1em;text-transform:uppercase;color:var(--mid);
+           font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .card h2 .ref{font-family:Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--soft);font-size:8.5px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace}
+  /* ---------- menú de confirmación ---------- */
+  .q{font-family:Consolas,monospace;font-size:11px;font-weight:700;margin:9px 0 3px}
+  .opt{font-family:Consolas,monospace;font-size:11px;line-height:1.45;margin:0;padding:1px 4px;
+       display:flex;gap:6px;align-items:baseline}
+  .opt .cur{width:10px;color:var(--accent);font-size:11px}
+  .opt.sel{background:#eceff2;outline:1px solid var(--line)}
+  .hint{font-family:Consolas,monospace;font-size:9.5px;color:var(--mid);margin:4px 0 0;
+        display:flex;gap:6px}
+  .hint .cur{width:10px}
+  .fallback{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+  .fallback .lbl{font-size:8.5px;letter-spacing:.06em;color:var(--soft);
+                 margin-bottom:3px}
+  .fallback p{font-family:Consolas,monospace;font-size:9.5px;color:var(--mid);margin:0;line-height:1.5}
+  /* ---------- comandos ---------- */
+  .cmds{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;
+        font-family:Consolas,monospace;font-size:9px;line-height:1.35}
+  .cmds p{margin:0;color:var(--mid)}
+  .cmds b{color:var(--ink);font-weight:600}
+  /* ---------- marcas de llamada ---------- */
+  .mk{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;
+      border:1px solid var(--accent);border-radius:50%;color:var(--accent);
+      font-family:"Segoe UI",sans-serif;font-size:7.5px;font-weight:700;vertical-align:1px;
+      margin-left:6px;flex:none}
+  .mk.inline{margin-left:4px}
+  /* ---------- notas ---------- */
+  .notes{font-size:9px;line-height:1.4;color:var(--mid);display:flex;flex-direction:column;gap:4px}
+  .notes div{display:grid;grid-template-columns:14px 1fr;gap:5px}
+  .notes .k{color:var(--accent);font-weight:700;font-family:Consolas,monospace}
+  .notes code{font-family:Consolas,monospace;color:var(--ink);font-size:8.5px}
+  .foot{margin-top:auto;padding-top:6px;font-size:8.5px;color:var(--soft);line-height:1.35}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <h1><span class="n">01</span>Sesión de consola</h1>
+      <div class="sub">Wireframe de baja fidelidad del asistente documental — no es una captura de la aplicación</div>
+    </div>
+    <div class="tag">boceto · lápiz gris</div>
+  </div>
+
+  <div class="grid">
+    <!-- ================= columna izquierda ================= -->
+    <div class="col">
+      <section class="win">
+        <div class="win-bar"><span>CONSOLA · python -m src.app</span><span>turno en modo planificado</span></div>
+        <div class="win-body">
+
+          <div class="panel" style="margin-top:2px">
+            <div class="panel-title">RAG - EP1 Ingeniería de Soluciones con IA</div>
+            <p class="ln b">Asistente documental de TecnoApoyo</p>
+            <p class="ln">Asistente de atención al cliente basado en RAG (LangChain + FAISS + endpoint compatible con OpenAI)</p>
+            <p class="ln dim">Modelo: ministral-8b-latest | Embeddings: mistral-embed | Modo: planificado | Memoria: ventana | Chunks: 78</p>
+          </div>
+
+          <p class="ln dim">Escribe tu consulta. Usa /ayuda para ver los comandos.</p>
+          <div class="sp"></div>
+
+          <p class="ln"><span class="dim">Tú &gt; </span>/plan on</p>
+          <p class="ln dim">Plan: activado</p>
+          <div class="sp"></div>
+
+          <p class="ln"><span class="dim">Tú &gt; </span>¿Cuál es el plazo de una reparación con repuesto que empieza el 2026-03-06?</p>
+          <p class="ln dim">Consultando…</p>
+          <div class="sp"></div>
+
+          <p class="ln dim">  → buscar_documentacion | ok=sí<span class="mk">1</span></p>
+          <p class="ln dim">  → calcular_plazo | ok=sí</p>
+
+          <div class="panel">
+            <div class="panel-title">Asistente<span class="mk inline">3</span></div>
+            <p class="ln">Una reparación con repuesto tiene un plazo comprometido de 7 días hábiles</p>
+            <p class="ln">contados desde la recepción del equipo. El plazo se cuenta en días hábiles.</p>
+          </div>
+
+          <p class="ln dim" style="margin-top:8px">Modo: planificado | pasos: 2 | re-planes: … | tokens: … | latencia: …s<span class="mk">4</span></p>
+
+          <div class="panel">
+            <div class="panel-title">Plan · 2 pasos<span class="mk inline">2</span></div>
+            <p class="ln dim">Determinar el plazo de una reparación con repuesto iniciada el 2026-03-06</p>
+            <p class="ln" style="margin-top:5px"><span class="dim">p1  </span><span class="b">buscar_documentacion</span></p>
+            <p class="ln"><span class="dim">    pregunta = </span>plazo de una reparación con repuesto</p>
+            <p class="ln ital">    criterio de éxito · el plazo comprometido quedó identificado</p>
+            <p class="ln" style="margin-top:5px"><span class="dim">p2  </span><span class="b">calcular_plazo</span><span class="dim">  ← p1</span></p>
+            <p class="ln"><span class="dim">    tipo_servicio = </span>repuesto</p>
+            <p class="ln"><span class="dim">    fecha_inicio = </span>2026-03-06</p>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span>Comandos que la consola implementa</span><span class="ref">/ayuda · src/app.py:637-654</span></h2>
+        <div class="cmds">
+          <p><b>/trazo on|off</b> muestra/oculta los documentos recuperados</p>
+          <p><b>/guardar</b> guarda la sesión como reanudable (SQLite)</p>
+          <p><b>/plan</b> card del plan del último turno; <b>/plan json</b> el JSON crudo; <b>/plan on|off</b> al final de cada turno planificado</p>
+          <p><b>/sesiones</b> lista las sesiones guardadas</p>
+          <p><b>/modo</b> muestra el modo; <b>/modo reactivo|planificado</b> lo cambia</p>
+          <p><b>/cargar &lt;id&gt;</b> restaura una sesión en el corto plazo</p>
+          <p><b>/cliente</b> muestra el cliente de la sesión; <b>/cliente &lt;nombre&gt;</b> lo identifica y <b>/cliente borrar</b> lo quita</p>
+          <p><b>/memoria</b> lista los hechos recordados; <b>/memoria borrar &lt;clave&gt;</b> borra uno</p>
+          <p><b>/stats</b> resumen persistido de consultas, pasos y herramientas</p>
+          <p><b>/trazas</b> últimas 10 trazas del día · <b>/salir</b> terminar la sesión</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= columna derecha ================= -->
+    <div class="col">
+      <section class="card">
+        <h2><span>Confirmación de escritura</span><span class="ref">app.py:253-287</span></h2>
+        <p style="margin:0 0 7px;font-size:8.5px;color:var(--soft);line-height:1.35">
+          Momento del turno: la tool propone la escritura entre los pasos y la respuesta final.
+        </p>
+
+        <div class="panel" style="margin-top:2px">
+          <div class="panel-title">Escritura propuesta<span class="mk inline">5</span></div>
+          <p class="ln b">crear_caso</p>
+          <p class="ln kv"><span class="dim">cliente: </span>Constructora Andes Ltda.</p>
+          <p class="ln kv"><span class="dim">categoria: </span>recepcion</p>
+          <p class="ln kv"><span class="dim">descripcion: </span>Dos notebooks no encienden.</p>
+          <p class="ln kv"><span class="dim">prioridad: </span>alta</p>
+          <p class="ln kv"><span class="dim">procedimiento: </span>—</p>
+        </div>
+
+        <p class="q">¿Confirmas la escritura?</p>
+        <p class="opt"><span class="cur"></span>1. Sí, escribir</p>
+        <p class="opt sel"><span class="cur">❯</span>2. No, cancelar</p>
+        <p class="hint"><span class="cur"></span>No se escribe nada y la acción se descarta.</p>
+        <p class="hint"><span class="cur"></span>↑/↓ mover · Enter elegir · Esc «No, cancelar»</p>
+
+        <div class="fallback">
+          <div class="lbl">Respaldo sin teclas crudas · seleccion.py:257</div>
+          <p>Pulsa Enter para «No, cancelar».</p>
+          <p>&gt; </p>
+        </div>
+      </section>
+
+      <section class="card" style="flex:1;display:flex;flex-direction:column">
+        <h2><span>Notas del boceto</span><span class="ref">cada elemento, en el código</span></h2>
+        <div class="notes">
+          <div><span class="k">1</span><span>Banner de arranque y aviso por paso ejecutado: <code>src/app.py:578-590</code>, <code>app.py:849-855</code>.</span></div>
+          <div><span class="k">2</span><span>Card del plan: se imprime al final del turno con <code>/plan on</code> (<code>src/app.py:680-683</code>, <code>:910-912</code>). Título «Plan · N pasos», objetivo, pasos con argumentos y <code>criterio de éxito</code>: <code>src/app.py:492-520</code> y <code>:414-467</code>.</span></div>
+          <div><span class="k">3</span><span>Panel de respuesta con título «Asistente». <code>src/app.py:522-546</code>.</span></div>
+          <div><span class="k">4</span><span>Pie de métricas del turno: <code>src/app.py:572-575</code>. El boceto recorta el turno antes de la tabla «Fuentes documentales» (<code>:558-571</code>): se dibuja completa en el boceto 02.</span></div>
+          <div><span class="k">5</span><span>La confirmación es un menú de flechas con la opción segura preseleccionada, no una línea «s/n» (<code>src/app.py:254-261</code>); se pinta en <code>src/seleccion.py:185-204</code>; el único «s/n» del producto es el mensaje de la tool cuando no hay confirmador (<code>herramientas.py:79-82</code>). El «—» de un valor vacío es <code>VALOR_VACIO</code> (<code>src/app.py:106</code>).</span></div>
+        </div>
+        <div class="foot">
+          Valores de configuración tomados de <code>src/config.py:45</code> (modelo), <code>:51</code> (embeddings), <code>:148</code> (modo) y <code>:122</code> (memoria); «Chunks: 78» es el <code>num_chunks</code> de <code>data/output/documentos.json</code> en este checkout. Los espacios «…» son datos de la traza del turno, que no se versiona: el boceto deja el hueco, no una cifra.
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="medida" hidden></div>
+<script>
+(function(){
+  var out=[], de=document.documentElement, b=document.body;
+  out.push('viewport='+window.innerWidth+'x'+window.innerHeight);
+  out.push('scroll='+de.scrollWidth+'x'+de.scrollHeight);
+  out.push('bodyScroll='+b.scrollWidth+'x'+b.scrollHeight);
+  document.querySelectorAll('.win-body,.win,.card,.notes,.cmds,.grid,.col').forEach(function(el,i){
+    var s=el.scrollHeight-el.clientHeight, w=el.scrollWidth-el.clientWidth;
+    if(s>1||w>1){ out.push('OVERFLOW '+el.className+'#'+i+' dy='+s+' dx='+w); }
+  });
+  out.push('page='+Math.round(document.querySelector('.page').getBoundingClientRect().height));
+  out.push('grid='+Math.round(document.querySelector('.grid').getBoundingClientRect().height));
+  document.querySelectorAll('.col').forEach(function(el,i){
+    out.push('col'+i+'='+Math.round(el.getBoundingClientRect().height));
+  });
+  var last=[].slice.call(document.querySelectorAll('.page *')).filter(function(el){
+    var r=el.getBoundingClientRect(); return r.bottom>800.5||r.right>1200.5;
+  });
+  out.push('outside='+last.length+(last.length?' ['+last.map(function(e){return e.className||e.tagName;}).join(',')+']':''));
+  document.getElementById('medida').textContent=out.join(' | ');
+})();
+</script>
+</body>
+</html>
