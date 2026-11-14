@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boceto 03 — Evaluación y comparación de modos (wireframe)</title>
+<style>
+  :root{
+    --ink:#22262a; --mid:#5c646c; --soft:#8b939b;
+    --line:#b0b7be; --hair:#dde1e5; --paper:#ffffff; --fill:#f4f5f6;
+    --accent:#2f5f8f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;width:1200px;height:800px}
+  .page{width:1200px;height:800px;padding:18px 22px 14px;display:flex;flex-direction:column}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;
+        border-bottom:1px solid var(--ink);padding-bottom:7px;margin-bottom:12px}
+  .head h1{font-size:16px;margin:0;font-weight:600}
+  .head h1 .n{font-family:Consolas,monospace;color:var(--accent);margin-right:6px}
+  .head .sub{font-size:10px;color:var(--mid);margin-top:2px}
+  .head .tag{font-size:9px;color:var(--mid);letter-spacing:.08em;text-transform:uppercase;
+             border:1px solid var(--line);padding:3px 7px;border-radius:2px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1fr 430px;gap:14px;flex:1;min-height:0}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .card{border:1px solid var(--line);padding:9px 11px 9px;display:flex;flex-direction:column;min-height:0}
+  .card h2{font-size:9.5px;margin:0 0 7px;letter-spacing:.09em;text-transform:uppercase;color:var(--mid);
+           font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .card h2 .ref{font-family:Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--soft);font-size:8.5px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace}
+  /* tabla comparativa */
+  .cmp{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:11px}
+  .cmp th{text-align:left;font-weight:600;color:var(--ink);border-bottom:1.5px solid var(--ink);
+          padding:2px 8px 4px 0;font-size:10px;letter-spacing:.03em}
+  .cmp th.c,.cmp td.c{text-align:right;padding-right:0}
+  .cmp th .m{color:var(--mid);font-weight:600}
+  .cmp td{padding:3px 8px 3px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+  .cmp td.l{color:var(--mid)}
+  .cmp tr.dif td.l{color:var(--ink)}
+  .cmp .dot{color:var(--accent);font-size:8px;vertical-align:2px;margin-right:4px}
+  .cmp tr:last-child td{border-bottom:0}
+  /* barras */
+  .bars{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+  .grp .lbl{font-size:9.5px;color:var(--mid);margin-bottom:3px}
+  .bar{display:grid;grid-template-columns:78px 1fr 52px;align-items:center;gap:7px;
+       font-family:Consolas,monospace;font-size:9px;color:var(--mid);margin-bottom:2px}
+  .track{height:9px;background:var(--fill);border:1px solid var(--hair);position:relative}
+  .fill{position:absolute;left:0;top:0;bottom:0;background:var(--mid)}
+  .fill.p{background:var(--accent)}
+  .bar .v{text-align:right;color:var(--ink)}
+  /* fallos */
+  .fallos{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:10px}
+  .fallos th{text-align:left;font-weight:600;color:var(--mid);border-bottom:1px solid var(--line);
+             padding:1px 8px 3px 0;font-size:9px}
+  .fallos td{padding:3px 8px 3px 0;border-bottom:1px solid var(--hair)}
+  .fallos td.t{color:var(--mid)}
+  .fallos tr:last-child td{border-bottom:0}
+  .fallos td.r,.fallos th.r{text-align:right;padding-right:0}
+  /* motor */
+  .motor{display:grid;grid-template-columns:1fr auto;font-family:Consolas,monospace;font-size:10.5px;
+         column-gap:10px;row-gap:3px}
+  .motor .k{color:var(--mid)}
+  .motor .v{text-align:right}
+  .conf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 7px;
+        font-family:Consolas,monospace;font-size:10px;text-align:center}
+  .conf div{border:1px solid var(--line);padding:3px 2px}
+  .conf b{display:block;font-size:12px;color:var(--ink)}
+  .conf span{font-size:8.5px;color:var(--mid)}
+  /* reproducir */
+  .cmd{font-family:Consolas,monospace;font-size:9.5px;color:var(--ink);margin:0 0 3px;line-height:1.45}
+  .cmd .pfx{color:var(--soft)}
+  .path{font-family:Consolas,monospace;font-size:8.5px;color:var(--mid);line-height:1.5}
+  .nota{font-size:8.5px;color:var(--soft);line-height:1.4;margin-top:auto;border-top:1px dashed var(--hair);
+        padding-top:6px}
+  .nota code{font-family:Consolas,monospace;color:var(--mid);font-size:8.5px}
+  .foot{border-top:1px solid var(--ink);margin-top:10px;padding-top:5px;display:flex;
+        justify-content:space-between;gap:14px;font-size:9px;color:var(--mid)}
+  .foot code{font-family:Consolas,monospace;font-size:8.5px;color:var(--mid)}
+  .foot .path{font-size:8.5px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <h1><span class="n">03</span>Evaluación y comparación de modos</h1>
+      <div class="sub">Reactivo frente a planificado sobre las mismas 23 tareas · motor RAG sobre 41 consultas</div>
+    </div>
+    <div class="tag">boceto · lápiz gris</div>
+  </div>
+
+  <div class="grid">
+    <!-- ================= izquierda ================= -->
+    <div class="col">
+      <section class="card">
+        <h2><span>Mismas tareas, dos modos</span><span class="ref">agente_20261110_081040.md</span></h2>
+        <table class="cmp">
+          <tr><th>Métrica</th><th class="c"><span class="m">reactivo</span></th><th class="c"><span class="m">planificado</span></th></tr>
+          <tr><td class="l">Tareas evaluadas</td><td class="c">23</td><td class="c">23</td></tr>
+          <tr class="dif"><td class="l"><span class="dot">●</span>Selección de herramienta</td><td class="c">100.0%</td><td class="c">91.3%</td></tr>
+          <tr><td class="l">Argumentos correctos</td><td class="c">100.0%</td><td class="c">95.7%</td></tr>
+          <tr><td class="l">Abstención correcta</td><td class="c">100.0%</td><td class="c">95.7%</td></tr>
+          <tr class="dif"><td class="l"><span class="dot">●</span>Recall de abstención</td><td class="c">100.0%</td><td class="c">66.7%</td></tr>
+          <tr><td class="l">Tasa de plan válido</td><td class="c">n/a</td><td class="c">100.0%</td></tr>
+          <tr><td class="l">Confirmación de escritura</td><td class="c">100.0% (2)</td><td class="c">100.0% (4)</td></tr>
+          <tr class="dif"><td class="l"><span class="dot">●</span>Multi-turno cumplido</td><td class="c">100.0%</td><td class="c">0.0%</td></tr>
+          <tr><td class="l">Re-planes promedio</td><td class="c">0.0</td><td class="c">0.04</td></tr>
+          <tr><td class="l">Tokens totales</td><td class="c">139212</td><td class="c">110414</td></tr>
+          <tr><td class="l">Latencia total (s)</td><td class="c">1288.94</td><td class="c">1439.56</td></tr>
+          <tr><td class="l">Costo estimado (US$)</td><td class="c">0.020186</td><td class="c">0.016010</td></tr>
+        </table>
+        <div class="nota">
+          Resumen de <code>evaluation/results/agente_20261110_081040.md</code> (dataset <code>evaluation/dataset_agente.json</code>,
+          23 tareas). «n/a» es el modo reactivo sin plan, no un cero. El costo es una estimación con tarifas de
+          referencia sobre tokens totales, no una facturación. <span class="mono">●</span> = las tres brechas mayores, dibujadas abajo.
+        </div>
+      </section>
+
+      <section class="card" style="flex:1">
+        <h2><span>Las tres brechas mayores</span><span class="ref">escala 0–100%</span></h2>
+        <div class="bars">
+          <div class="grp">
+            <div class="lbl">Selección de herramienta</div>
+            <div class="bar"><span>reactivo</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">100.0%</span></div>
+            <div class="bar"><span>planificado</span><span class="track"><span class="fill p" style="width:91.3%"></span></span><span class="v">91.3%</span></div>
+          </div>
+          <div class="grp">
+            <div class="lbl">Recall de abstención</div>
+            <div class="bar"><span>reactivo</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">100.0%</span></div>
+            <div class="bar"><span>planificado</span><span class="track"><span class="fill p" style="width:66.7%"></span></span><span class="v">66.7%</span></div>
+          </div>
+          <div class="grp">
+            <div class="lbl">Multi-turno cumplido</div>
+            <div class="bar"><span>reactivo</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">100.0%</span></div>
+            <div class="bar"><span>planificado</span><span class="track"><span class="fill p" style="width:0%"></span></span><span class="v">0.0%</span></div>
+          </div>
+        </div>
+        <div class="nota">
+          Barras proporcionales al valor reportado; las cifras de la tabla completa están en el artefacto.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span>Tareas con fallos · planificado</span><span class="ref">3 de 23</span></h2>
+        <table class="fallos">
+          <tr><th>Tarea</th><th>Tipo</th><th>Métrica que falló</th></tr>
+          <tr><td>T07</td><td class="t">abstencion</td><td>abstención</td></tr>
+          <tr><td>T19</td><td class="t">seleccion_herramienta</td><td>herramienta · argumentos</td></tr>
+          <tr><td>T21</td><td class="t">escritura</td><td>herramienta · pregunta_pedida</td></tr>
+        </table>
+        <div class="nota">
+          En reactivo el artefacto informa «Sin fallos: todas las tareas cumplieron su contrato».
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= derecha ================= -->
+    <div class="col">
+      <section class="card">
+        <h2><span>Motor RAG · 41 consultas</span><span class="ref">evaluacion_2026-11-10_09-20-28.txt</span></h2>
+        <div class="conf">
+          <div><b>29</b><span>TP</span></div>
+          <div><b>9</b><span>TN</span></div>
+          <div><b>1</b><span>FP</span></div>
+          <div><b>2</b><span>FN</span></div>
+        </div>
+        <div class="motor">
+          <span class="k">Exactitud (accuracy)</span><span class="v">92.7%</span>
+          <span class="k">Precisión (precision)</span><span class="v">96.7%</span>
+          <span class="k">Sensibilidad (recall)</span><span class="v">93.5%</span>
+          <span class="k">Especificidad</span><span class="v">90.0%</span>
+          <span class="k">Acierto @k (top-3)</span><span class="v">100.0%</span>
+          <span class="k">Latencia promedio / máx.</span><span class="v">3.25 s / 12.84 s</span>
+          <span class="k">Tokens entrada / salida</span><span class="v">16443 / 1746</span>
+          <span class="k">Respondibles / abstenciones</span><span class="v">31 / 10</span>
+        </div>
+        <div class="nota">
+          41 consultas del dataset de evaluación, 0 con error del proveedor.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span>Cómo se reproduce</span><span class="ref">scripts/</span></h2>
+        <p class="cmd"><span class="pfx">$ </span>python scripts/evaluate.py</p>
+        <p class="cmd"><span class="pfx">$ </span>python scripts/evaluar_agente.py</p>
+        <p class="cmd"><span class="pfx">$ </span>python scripts/comparar_modos.py</p>
+        <div class="path">
+          evaluation/results/evaluacion_&lt;marca&gt;.json · .txt<br>
+          evaluation/results/agente_&lt;marca&gt;.json · .md
+        </div>
+        <div class="nota">
+          Ambas corridas requieren red y el índice FAISS; no se ejecutan en la suite de pruebas.
+        </div>
+      </section>
+
+      <section class="card" style="flex:1">
+        <h2><span>Comparación por consulta</span><span class="ref">comparar_modos.py:90-91</span></h2>
+        <table class="fallos" style="font-size:9px">
+          <tr><th>consulta</th><th>modo</th><th class="r">pasos</th><th class="r">repl</th><th class="r">tok</th><th class="r">lat</th><th class="r">abst</th></tr>
+          <tr><td>¿Reparan tablets?</td><td class="t">reactivo</td><td class="r">…</td><td class="r">…</td><td class="r">…</td><td class="r">…</td><td class="r">…</td></tr>
+          <tr><td>¿Reparan tablets?</td><td class="t">planificado</td><td class="r">…</td><td class="r">…</td><td class="r">…</td><td class="r">…</td><td class="r">…</td></tr>
+        </table>
+        <div class="nota">
+          El script imprime una fila por consulta y modo, y escribe <code>comparacion_modos_&lt;marca&gt;.json</code>.
+          Ese JSON no está versionado: el boceto fija el formato, no cifras. Las consultas por defecto son las cinco de
+          <code>comparar_modos.py:28-34</code>.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span>Nota sobre las cifras</span><span class="ref">trazabilidad</span></h2>
+        <div class="nota" style="border-top:0;padding-top:0;margin-top:4px">
+          Todos los números de este boceto provienen de artefactos versionados en <code>evaluation/results/</code>;
+          ninguno es estimado por quien dibuja. Los porcentajes se transcriben tal como los imprime el artefacto
+          (un decimal). La tabla completa y las tareas puntuadas están en el <code>.md</code> y el <code>.json</code> de cada corrida.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Artefactos: <code>agente_20261110_081040.md</code> · <code>agente_20261110_081040.json</code> · <code>evaluacion_2026-11-10_09-20-28.txt</code> · <code>evaluacion_2026-11-10_09-20-28.json</code></div>
+    <div class="path">informe/bocetos/03-evaluacion-comparacion.png</div>
+  </div>
+</div>
+
+<div id="medida" hidden></div>
+<script>
+(function(){
+  var out=[], de=document.documentElement, b=document.body;
+  out.push('viewport='+window.innerWidth+'x'+window.innerHeight);
+  out.push('scroll='+de.scrollWidth+'x'+de.scrollHeight);
+  document.querySelectorAll('.card,.col,.grid,.nota,.cmp,.fallos,.motor,.bars').forEach(function(el,i){
+    var s=el.scrollHeight-el.clientHeight, w=el.scrollWidth-el.clientWidth;
+    if(s>1||w>1){ out.push('OVERFLOW '+el.className+'#'+i+' dy='+s+' dx='+w); }
+  });
+  document.querySelectorAll('.col').forEach(function(el,i){
+    var r=el.getBoundingClientRect(); out.push('col'+i+'='+Math.round(r.top)+'..'+Math.round(r.bottom));
+  });
+  document.querySelectorAll('.card').forEach(function(el,i){
+    var r=el.getBoundingClientRect(); out.push('card'+i+'='+Math.round(r.top)+'..'+Math.round(r.bottom));
+  });
+  var last=[].slice.call(document.querySelectorAll('.page *')).filter(function(el){
+    var r=el.getBoundingClientRect(); return r.bottom>800.5||r.right>1200.5;
+  });
+  out.push('outside='+last.length+(last.length?' ['+last.map(function(e){return e.className||e.tagName;}).join(',')+']':''));
+  document.getElementById('medida').textContent=out.join(' | ');
+})();
+</script>
+</body>
+</html>
