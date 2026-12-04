@@ -34,6 +34,7 @@ memoria y planificación).
 - [Ciclo de planificación y re-planificación](#ciclo-de-planificación-y-re-planificación)
 - [Contratos y errores](#contratos-y-errores)
 - [Observabilidad](#observabilidad)
+- [EP3: observabilidad y dashboard](#ep3-observabilidad-y-dashboard)
 - [Mapa IL2.1-IL2.4](#mapa-il21-il24)
 - [Evaluación existente](#evaluación-existente)
 - [Evaluación del agente](#evaluación-del-agente)
@@ -996,6 +997,95 @@ consola también muestra por turno los pasos, las fuentes documentales
 (deduplicadas, con el mejor score por documento), el modo, los re-planes, los
 tokens y la latencia.
 
+Desde la EP3, cada traza lleva además `trace_id` (uuid4 por turno, copiado a
+cada paso) y `modelo`, y `/stats` agrega los percentiles de latencia, las tasas
+de error y abstención, el uso de tokens y pasos y el acuerdo entre consultas
+repetidas. Los campos anteriores conservan nombre y significado: la ampliación
+es aditiva, y una traza vieja sin los campos nuevos se sigue leyendo igual.
+
+### Métricas agregadas (`src/metricas.py`)
+
+`src/metricas.py` calcula sobre las trazas ya leídas, sin red y sin escribir
+archivos:
+
+| Familia | Qué mide |
+|---|---|
+| Latencia | `n`, media, mínimo, máximo, p50, p95 y p99 por turno, por modo y por herramienta. Percentil por rango más cercano, sin interpolar. |
+| Errores y abstenciones | Tasa de error (turno o paso con `error`), tasa de abstención y, por herramienta, `usos`, `fallos` y `tasa_fallo`. |
+| Recursos | Tokens totales, promedio y máximo; pasos totales y promedio. |
+| Consistencia | Acuerdo de desenlace y dispersión de latencia entre consultas repetidas (pregunta normalizada). |
+
+Una métrica sin muestras es `None`, no `0.0`: «no se midió» y «salió cero» no
+son lo mismo, y un 0 % sobre un directorio vacío se leería como «no falla». La
+precisión frente a la etiqueta no vive aquí —en el directorio de trazas no hay
+ground truth— sino en `scripts/analisis_trazas.py`, contra
+`evaluation/escenarios_variabilidad.json`.
+
+La arquitectura completa —esquema de la traza y su contrato aditivo,
+definiciones de cada métrica, pipeline y diseño de los escenarios— está en
+[docs/observabilidad.md](docs/observabilidad.md).
+
+## EP3: observabilidad y dashboard
+
+La EP3 mide al agente sobre 42 escenarios con variabilidad de datos y publica
+las métricas en una app de Streamlit y en las figuras del informe. La
+arquitectura, el esquema de la traza y las definiciones están en
+[docs/observabilidad.md](docs/observabilidad.md); los hallazgos medidos, en
+[informe/hallazgos_trazabilidad.md](informe/hallazgos_trazabilidad.md).
+
+Ejecuta los pasos desde la raíz del repositorio y en este orden:
+
+```bash
+# 1. Corpus y dataset de evaluación (local, sin proveedor)
+python scripts/generar_corpus.py
+
+# 2. Índice FAISS (llama al proveedor: embeddings y una consulta de prueba)
+python scripts/build_index.py
+
+# 3. Valida el archivo de escenarios sin red y cuenta los turnos
+python scripts/ejecutar_escenarios.py --verificar-escenarios
+
+# 4. Ejecuta el agente sobre los escenarios pendientes (consume tokens)
+python scripts/ejecutar_escenarios.py --solicitudes-por-minuto 2
+
+# 5. Analiza las trazas: precisión, patrones y hallazgos priorizados (offline)
+PYTHONIOENCODING=utf-8 python scripts/analisis_trazas.py
+PYTHONIOENCODING=utf-8 python scripts/analisis_trazas.py --salida data/output/analisis
+
+# 6. Dependencias del dashboard (una vez, con red) y figuras del informe (offline)
+python -m pip install -r requirements-dashboard.txt
+python scripts/generar_figuras.py
+
+# 7. Dashboard interactivo
+streamlit run dashboard/app.py
+```
+
+En PowerShell, `PYTHONIOENCODING=utf-8` no se puede anteponer al comando:
+exporta `$env:PYTHONIOENCODING="utf-8"` antes del paso 5. Sin esa variable, en
+Windows la salida redirigida se codifica en cp1252 y el informe —que contiene
+`→`— no se puede guardar.
+
+Qué produce cada paso:
+
+| Paso | Artefacto |
+|---|---|
+| 1 | `data/corpus/` (10 procedimientos y 30 FAQ), `evaluation/dataset_evaluacion.json` y `data/entidades.json` |
+| 2 | `data/output/indice_faiss/` y `data/output/chunking_report.json` |
+| 3 | Informe en consola: 42 escenarios válidos y 42 turnos a ejecutar; código 2 si el archivo no valida |
+| 4 | Trazas con `escenario_id` en `data/output/trazas/trazas_AAAA-MM-DD.jsonl`; es reanudable y se detiene ante un `429` conservando lo escrito |
+| 5 | Informe Markdown en consola; con `--salida`, `data/output/analisis/analisis_trazas.json` y `.md`. Dos corridas sobre el mismo corpus producen el mismo archivo |
+| 6 | `informe/figuras/*.png`: seis figuras deterministas (latencia, latencia por herramienta, tasa de fallos, matriz de abstención, consistencia por base y top de hallazgos) |
+| 7 | App en `http://localhost:8501` con KPIs, gráficos, filtros y tabla de hallazgos |
+
+`streamlit run` no requiere red, ni claves, ni el índice: lee las trazas y el
+archivo de escenarios, y sin corpus muestra el estado «sin datos» en vez de
+ceros. Los detalles —requisitos, filtros, figuras y despliegue en Streamlit
+Community Cloud— están en [dashboard/README.md](dashboard/README.md).
+
+La suite completa corre sin proveedor y sin índice: `python -m pytest -q`. La
+evidencia de la corrida (suites por unidad, comandos y resultados observados)
+está en [informe/evidencia_pruebas.md](informe/evidencia_pruebas.md).
+
 ## Mapa IL2.1-IL2.4
 
 | IL | Qué exige | Evidencia en código | Prueba |
@@ -1134,6 +1224,28 @@ python scripts/evaluar_agente.py --modo ambos --sin-tarifa
 
 La corrida escribe `evaluation/results/agente_<YYYYMMDD_HHMMSS>.json` y su
 resumen `.md`; nunca sobrescribe un archivo anterior.
+
+### Escenarios con variabilidad de datos
+
+`evaluation/escenarios_variabilidad.json` agrega 42 escenarios —6 casos base ×
+7 ejes: `control`, `typo`, `ruido`, `parafrasis`, `ambiguedad`,
+`fuera_de_dominio` e `incompleto`— con su etiqueta esperada. El runner
+`scripts/ejecutar_escenarios.py` ejecuta el agente real sobre los escenarios
+pendientes y deja la traza; la puntuación es offline y reproducible con
+`scripts/analisis_trazas.py`, que publica precisión de abstención, acierto de
+documentos, consistencia por base y hallazgos priorizados.
+
+```bash
+python scripts/ejecutar_escenarios.py --verificar-escenarios   # sin red
+python scripts/ejecutar_escenarios.py --limite 7                # consume tokens
+python scripts/ejecutar_escenarios.py --escenario V04           # una base
+```
+
+Cada escenario es un turno y el archivo declara un tope de 60. La atribución es
+por `escenario_id`: una consulta de consola con el mismo texto no cuenta como
+escenario cumplido, y un turno con error (`429`) tampoco. El diseño de los ejes
+y las definiciones de las métricas están en
+[docs/observabilidad.md](docs/observabilidad.md).
 
 ### Métricas
 
@@ -1614,6 +1726,7 @@ aparezca cerca de uno.
 │   └── output/                   # índice FAISS, bases SQLite, reportes y sesiones
 ├── evaluation/
 │   ├── dataset_evaluacion.json   # consultas y documentos esperados
+│   ├── escenarios_variabilidad.json  # 42 escenarios: 6 bases × 7 ejes
 │   └── results/                  # resultados JSON/TXT por ejecución
 ├── scripts/
 │   ├── generar_corpus.py         # corpus y dataset
@@ -1621,7 +1734,10 @@ aparezca cerca de uno.
 │   ├── evaluate.py               # métricas del motor RAG y costos estimados
 │   ├── comparar_modos.py         # reactivo vs. planificado
 │   ├── evaluar_agente.py         # métricas del agente: herramienta, abstención y escritura
-│   └── demo_agente.py            # demo: resuelve, escribe y verifica el efecto
+│   ├── demo_agente.py            # demo: resuelve, escribe y verifica el efecto
+│   ├── ejecutar_escenarios.py    # agente real sobre los escenarios de variabilidad
+│   ├── analisis_trazas.py        # precisión, patrones y hallazgos sobre las trazas
+│   └── generar_figuras.py        # figuras PNG del informe desde dashboard/datos.py
 ├── src/
 │   ├── arranque.py               # UTF-8 de consola y arranque sin clave
 │   ├── capacidades.py            # capacidades declaradas y respuesta sin modelo
@@ -1636,15 +1752,19 @@ aparezca cerca de uno.
 │   ├── planificador.py           # plan, validación, ejecución y re-plan
 │   ├── puente_escritura.py       # datos del pedido de caso y preguntas
 │   ├── observabilidad.py         # trazas JSONL, saneado y agregados
+│   ├── metricas.py               # percentiles, tasas, recursos y consistencia
 │   ├── agente.py                 # bucle reactivo y modo planificado
 │   ├── app.py                    # interfaz de consola
 │   ├── seleccion.py              # menú de selección con flechas
 │   └── texto.py                  # plegado de tildes compartido
 ├── tests/                        # suite sin red
-├── informe/                      # memoria técnica del proyecto
+├── dashboard/                    # app Streamlit y capa de datos (ver dashboard/README.md)
+├── docs/                         # arquitectura de observabilidad y plan de RA2
+├── informe/                      # memoria técnica, hallazgos y figuras del proyecto
 ├── .env.example                  # plantilla de variables de entorno
 ├── pyproject.toml                # configuración de ruff (solo errores reales)
 ├── requirements.txt
+├── requirements-dashboard.txt    # dependencias del dashboard y de las figuras
 ├── requirements-dev.txt
 └── whitebox.md                   # declaración de uso de IA en el desarrollo
 ```
