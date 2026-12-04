@@ -8,6 +8,7 @@ faltantes, desacuerdo total).
 """
 
 import json
+import re
 
 import pytest
 
@@ -288,7 +289,9 @@ def test_precision_desglosa_por_caso_base_herramienta_y_documentos():
     resultado = precision(trazas, escenarios())
 
     assert resultado["herramienta"]["por_base"]["B1"] == {
-        "evaluadas": 2, "aciertos": 1, "tasa": 0.5
+        "evaluadas": 2,
+        "aciertos": 1,
+        "tasa": 0.5,
     }
     assert resultado["documentos"]["por_base"]["B1"] == {
         "evaluadas": 2,
@@ -903,7 +906,8 @@ def test_la_etiqueta_de_error_es_clase_y_estado_sin_cuerpo():
 def test_el_analisis_redacta_correos_y_cuerpos_de_error():
     cuerpo = "B" * 200
     heredada = {
-        # Sin trace_id ni timestamp: la cita cae en la pregunta.
+        # Sin trace_id ni timestamp: la cita es la huella de la pregunta, no su
+        # texto redactado.
         "pregunta": f"escríbeme a {CORREO} por favor",
         "modo": "reactivo",
         "latencia_seg": 1.0,
@@ -919,8 +923,16 @@ def test_el_analisis_redacta_correos_y_cuerpos_de_error():
 
     assert CORREO not in salida
     assert cuerpo not in salida
-    assert "[correo]" in salida
+    assert "[correo]" not in salida
     assert "TimeoutError" in salida
+    # La cita es un digest estable y la pregunta no se copia en ninguna salida.
+    cita = analisis_trazas._cita(analisis_trazas.sanear_traza(heredada))
+    assert re.fullmatch(r"sin-trace-id@[0-9a-f]{8}", cita)
+    assert cita in salida
+    # La marca se comprueba en la redacción de ingreso, que es donde el correo
+    # se vuelve `[correo]` antes de que exista una cita.
+    assert "[correo]" in analisis_trazas.redactar_texto(heredada["pregunta"], None)
+    assert "[correo]" in analisis_trazas.redactar_texto(heredada["error"], None)
 
 
 # --------------------------------------------------------------------------
@@ -958,7 +970,8 @@ def test_el_extremo_por_modo_no_confunde_un_turno_limitado_con_el_modelo():
     assert por_modo["reactivo"]["fraccion_herramientas"] == 0.9526
     assert por_modo["planificado"]["trace_id"] == "t1"
     herramienta = [
-        item for item in resultado["hallazgos"]
+        item
+        for item in resultado["hallazgos"]
         if item["clave"] == "turno-mas-lento:herramientas"
     ]
     assert herramienta and herramienta[0]["evidencia"] == ["t2"]
@@ -975,7 +988,8 @@ def test_un_turno_lento_por_el_modelo_se_reporta_sin_ser_un_hallazgo():
     assert lento["fraccion_herramientas"] == 0.1
     assert lento["resto_seg"] == 9.0
     assert not [
-        item for item in resultado["hallazgos"]
+        item
+        for item in resultado["hallazgos"]
         if item["clave"].startswith("turno-mas-lento")
     ]
     texto = markdown(resultado)
@@ -1034,7 +1048,17 @@ def test_el_analisis_redacta_correos_en_el_prefijo_del_error_y_en_la_cita():
     salida = _salidas(analizar([heredada], escenarios()))
 
     assert CORREO_EN_PREFIJO not in salida
-    assert "[correo]" in salida
+    assert "[correo]" not in salida
+    # El `trace_id` fuera de forma se cita por su huella y el prefijo del error
+    # no tiene forma de clase, así que se publica como `error`.
+    cita = analisis_trazas._cita(heredada)
+    assert re.fullmatch(r"id@[0-9a-f]{8}", cita)
+    assert cita in salida
+    assert analisis_trazas.clase_de_error(heredada["error"]) == "error"
+    # La marca se comprueba en la redacción de ingreso: en la salida ya no hay
+    # texto que la muestre.
+    assert "[correo]" in analisis_trazas.redactar_texto(heredada["trace_id"], None)
+    assert "[correo]" in analisis_trazas.redactar_texto(heredada["error"], None)
 
 
 def test_el_analisis_redacta_correos_en_la_cita_por_timestamp():
@@ -1054,7 +1078,18 @@ def test_el_analisis_redacta_correos_en_la_cita_por_timestamp():
     salida = _salidas(analizar([heredada], escenarios()))
 
     assert CORREO_EN_PREFIJO not in salida
-    assert "sin-trace-id@2026-11-06T19:20:02" in salida
+    assert "[correo]" not in salida
+    # Un `timestamp` con texto libre tampoco se publica: la cita es su huella, y
+    # solo un `timestamp` con forma ISO llega intacto.
+    cita = analisis_trazas._cita(analisis_trazas.sanear_traza(heredada))
+    assert re.fullmatch(r"sin-trace-id@[0-9a-f]{8}", cita)
+    assert cita in salida
+    assert "sin-trace-id@2026-11-06T19:20:02" not in salida
+    assert (
+        analisis_trazas._cita({"timestamp": "2026-11-06T19:20:02"})
+        == "sin-trace-id@2026-11-06T19:20:02"
+    )
+    assert "[correo]" in analisis_trazas.redactar_texto(heredada["timestamp"], None)
 
 
 def test_el_analisis_redacta_correos_en_herramientas_y_documentos():
@@ -1067,8 +1102,12 @@ def test_el_analisis_redacta_correos_en_herramientas_y_documentos():
         "abstencion": False,
         "error": None,
         "pasos": [
-            {"herramienta": f"tool-{CORREO_EN_PREFIJO}", "duracion_seg": 0.2,
-             "ok": True, "error": None}
+            {
+                "herramienta": f"tool-{CORREO_EN_PREFIJO}",
+                "duracion_seg": 0.2,
+                "ok": True,
+                "error": None,
+            }
         ],
         "tokens": 10,
         "replanes": 0,
@@ -1178,7 +1217,21 @@ def test_el_analisis_redacta_credenciales_en_texto_libre_y_en_la_cita():
     assert BEARER not in salida
     assert CLAVE_SK not in salida
     assert "sk-" not in salida
-    assert "[credencial]" in salida
+    assert "[credencial]" not in salida
+    # Ni el `trace_id` ni el cuerpo del error se publican: la cita es un digest
+    # y el error sale como clase. La marca se comprueba en la redacción de
+    # ingreso, donde la credencial se vuelve `[credencial]`.
+    cita = analisis_trazas._cita(con_credenciales)
+    assert re.fullmatch(r"id@[0-9a-f]{8}", cita)
+    assert cita in salida
+    assert analisis_trazas.clase_de_error(con_credenciales["error"]) == (
+        "AuthenticationError"
+    )
+    for texto in (con_credenciales["trace_id"], con_credenciales["error"]):
+        redactado = analisis_trazas.redactar_texto(texto, None)
+        assert "[credencial]" in redactado
+        for secreto in (BEARER, CLAVE_SK):
+            assert secreto not in redactado
 
 
 def test_el_saneado_redacta_por_nombre_de_clave_como_al_escribir():
@@ -1270,7 +1323,9 @@ def test_la_regla_de_blob_largo_no_toca_identificadores_estructurados():
         assert analisis_trazas.redactar_texto(valor, None) == valor, valor
 
     assert analisis_trazas.redactar_texto(BLOB, None) == "[credencial]"
-    assert analisis_trazas.redactar_texto(f"clave {BLOB}.", None) == "clave [credencial]."
+    assert (
+        analisis_trazas.redactar_texto(f"clave {BLOB}.", None) == "clave [credencial]."
+    )
 
 
 # --------------------------------------------------------------------------
@@ -1318,12 +1373,22 @@ def _salidas_de_la_cita(cita: str) -> tuple[str, str]:
 
 def test_el_probe_del_verificador_de_authorization_en_json_no_filtra():
     """`{"authorization":"Basic <payload>"}` mezcla los dos formatos a propósito."""
-    salida_json, salida_md = _salidas_de_la_cita(f"req-{PROBE_VERIFICADOR}")
+    trace_id = f"req-{PROBE_VERIFICADOR}"
+    salida_json, salida_md = _salidas_de_la_cita(trace_id)
 
     for salida in (salida_json, salida_md):
         assert PAYLOAD_BASIC not in salida
         assert f"Basic {PAYLOAD_BASIC}" not in salida
-    assert "[credencial]" in salida_json
+        assert "[credencial]" not in salida
+    # Un `trace_id` fuera de forma se cita por su huella, no como texto
+    # redactado; la marca se comprueba en la redacción de ingreso.
+    cita = analisis_trazas._cita({"trace_id": trace_id})
+    assert re.fullmatch(r"id@[0-9a-f]{8}", cita)
+    for salida in (salida_json, salida_md):
+        assert cita in salida
+    redactado = analisis_trazas.redactar_texto(trace_id, None)
+    assert PAYLOAD_BASIC not in redactado
+    assert "[credencial]" in redactado
 
 
 @pytest.mark.parametrize("clave,esquema,comilla,separador", CASOS_PAR_CLAVE)
@@ -1332,18 +1397,42 @@ def test_la_matriz_de_pares_clave_valor_no_filtra_el_valor(
 ):
     nombre = f"{comilla}{clave}{comilla}"
     valor = f"{comilla}{esquema} {PAYLOAD_BASIC}{comilla}"
-    salida_json, salida_md = _salidas_de_la_cita(f"req-{nombre}{separador}{valor}")
+    trace_id = f"req-{nombre}{separador}{valor}"
+    salida_json, salida_md = _salidas_de_la_cita(trace_id)
 
     for salida in (salida_json, salida_md):
         assert PAYLOAD_BASIC not in salida, (clave, esquema, comilla, separador)
-        assert f"{esquema} {PAYLOAD_BASIC}" not in salida, (clave, esquema, comilla, separador)
-    assert "[credencial]" in salida_json
+        assert "[credencial]" not in salida, (clave, esquema, comilla, separador)
+        assert f"{esquema} {PAYLOAD_BASIC}" not in salida, (
+            clave,
+            esquema,
+            comilla,
+            separador,
+        )
+    # Un `trace_id` con un par clave-valor no tiene forma de identificador: se
+    # cita por su huella y la marca aparece en la redacción de ingreso.
+    cita = analisis_trazas._cita({"trace_id": trace_id})
+    assert re.fullmatch(r"id@[0-9a-f]{8}", cita), (clave, esquema, comilla, separador)
+    for salida in (salida_json, salida_md):
+        assert cita in salida, (clave, esquema, comilla, separador)
+    redactado = analisis_trazas.redactar_texto(trace_id, None)
+    assert PAYLOAD_BASIC not in redactado, (clave, esquema, comilla, separador)
+    assert "[credencial]" in redactado, (clave, esquema, comilla, separador)
+
+
+def test_un_trace_id_con_forma_de_identificador_se_publica_tal_cual():
+    """La excepción es de forma: el uuid de T1 sale intacto, el resto es digest."""
+    uuid = "3f1c0b52-8c1e-4f4a-9a6b-0d1f2e3a4b5c"
+    salida_json, salida_md = _salidas_de_la_cita(uuid)
+
+    assert analisis_trazas._cita({"trace_id": uuid}) == uuid
+    for salida in (salida_json, salida_md):
+        assert uuid in salida
 
 
 def test_redactar_texto_cubre_authorization_y_json_embebido():
     texto = analisis_trazas.redactar_texto(
-        f"{AUTORIZACION} luego {JSON_EMBEBIDO} y "
-        f"authorization=Digest {PAYLOAD_BASIC}",
+        f"{AUTORIZACION} luego {JSON_EMBEBIDO} y authorization=Digest {PAYLOAD_BASIC}",
         None,
     )
 
