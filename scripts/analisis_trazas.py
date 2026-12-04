@@ -32,7 +32,9 @@ Cinco decisiones sostienen el contrato:
   4. **Un hallazgo sin evidencia no se publica.** Cada hallazgo cita los
      `trace_id` que lo sostienen; las trazas anteriores a T1 —que no tienen
      `trace_id`— suman a los agregados y al conteo de errores, pero no pueden
-     citarse como evidencia y se declaran en `resumen.trazas_sin_trace_id`.
+     citarse como evidencia y se declaran en `resumen.trazas_sin_trace_id`. Una
+     de ellas se cita por su `timestamp` o, si tampoco lo tiene, por una huella
+     de su pregunta: **la cita nunca copia texto de la traza**.
   5. **Ninguna cadena de la traza sale sin redactar.** Toda cadena que llega en
      una traza se redacta al ingresar (`sanear_traza`), así que la regla cubre
      las dos salidas —el JSON y el Markdown— y no depende de que cada punto de
@@ -41,6 +43,11 @@ Cinco decisiones sostienen el contrato:
      es enumerativa y acotada, y vive en las constantes de arriba:
 
        - correos electrónicos → `[correo]`;
+       - **un encabezado de autorización** se enmascara en una pasada previa al
+         patrón de pares, con cualquier etiqueta delante: se conserva el
+         esquema y el payload desaparece **hasta el final del segmento**, con
+         relleno base64 simple o doble y con campos después (`… status=ok`).
+         Sobre-redactar ese tramo es deliberado: no se sabe dónde termina;
        - **todo par clave-valor del texto**, con la clave comillada o no, `:` o
          `=` como separador y el valor comillado o de hasta tres palabras. No hay
          dos ramas que se excluyan: encabezado y JSON embebido comparten el
@@ -70,10 +77,12 @@ Cinco decisiones sostienen el contrato:
      cada salida. Identificadores estructurados que no llevan texto libre —uuid,
      fecha u hora ISO, id de documento (`PROC-005`) y slug de escenario
      (`V01-fuera_de_dominio`)— se conservan tal cual y quedan fuera de la regla
-     de blobs. Si uno de ellos trae forma de secreto o de correo (un `trace_id`
-     inventado por el llamador, por ejemplo) se redacta igual, porque el
-     llamador pudo escribir cualquier cosa: la excepción es de forma, no de
-     confianza.
+     de blobs, salvo que traigan un prefijo de credencial conocido (`ghp_`,
+     `github_pat_`, `sk-`): ese prefijo manda sobre la forma, porque un token
+     clásico de GitHub también calza con el patrón de slug. Si uno de ellos trae
+     forma de secreto o de correo (un `trace_id` inventado por el llamador, por
+     ejemplo) se redacta igual, porque el llamador pudo escribir cualquier cosa:
+     la excepción es de forma, no de confianza.
 
      La lista es **best-effort**: es enumerativa y acota lo que conoce, no
      demuestra que ningún secreto quede fuera. Las trazas crudas conservan la
@@ -104,6 +113,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -199,8 +209,10 @@ NOMBRE_CLAVE = r"[A-Za-z_][A-Za-z0-9_.\-]*"
 # tragaría la credencial que viene después (`status=ok password=…`) y el callback
 # lo devolvería intacto. Una asignación cuenta solo con valor y separador simple:
 # si no, el relleno base64 (`dTpwYQ==`) se leería como clave `dTpwYQ` y el
-# payload quedaría a la vista.
-PALABRA_VALOR = r"[^\s,;'\")\]\}]+"
+# payload quedaría a la vista. La marca `[credencial]` cuenta como una palabra
+# entera: así una segunda pasada sobre un texto ya redactado no la parte en dos
+# ni le agrega un corchete de más.
+PALABRA_VALOR = r"(?:" + re.escape(MARCA_CREDENCIAL) + r"|[^\s,;'\")\]\}]+)"
 ASIGNACION_SIGUIENTE = r"[\w.\-]+\s*[:=](?!=)\s*\S"
 PALABRA_VALOR_SIGUIENTE = r"(?:(?!" + ASIGNACION_SIGUIENTE + r")" + PALABRA_VALOR + r")"
 VALOR_COMILLADO = r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'"
@@ -219,6 +231,32 @@ PATRON_CLAVE_VALOR = re.compile(
     + PALABRA_VALOR_SIGUIENTE
     + r"){0,2})"
 )
+
+# Encabezado de autorización con esquema y payload. Se aplica antes del patrón
+# genérico y por fuera de él: una etiqueta delante (`header: Authorization: …`)
+# hace que ese patrón lea `Authorization` como valor suyo, el relleno base64
+# (`…Q=`) parece una asignación y un campo después (`… status=ok`) corta el
+# valor. Acá la clave se busca por nombre y el payload se enmascara hasta el
+# final del segmento (coma, comilla o corchete de cierre, o fin del texto).
+CLAVE_AUTORIZACION = (
+    r"[\"']?[A-Za-z0-9_.\-]*authorization[A-Za-z0-9_.\-]*[\"']?\s*[:=]\s*"
+)
+ESQUEMA_AUTORIZACION = r"[A-Za-z][\w+\-]*"
+PATRON_AUTORIZACION = re.compile(
+    r"(?i)(?P<clave>"
+    + CLAVE_AUTORIZACION
+    + r")(?P<valor>"
+    + VALOR_COMILLADO
+    + r"|"
+    + PALABRA_VALOR
+    + r"(?:\s+"
+    + PALABRA_VALOR
+    + r")*)"
+)
+
+# Valor que ya está redactado: `[credencial]` solo o con el esquema delante.
+# Se reconoce para no encadenar una segunda redacción sobre el mismo tramo.
+PATRON_VALOR_REDACTADO = re.compile(r"(?:\S+\s+)?" + re.escape(MARCA_CREDENCIAL))
 
 # Redacción por nombre de clave. Son las mismas marcas que aplica
 # `src.observabilidad` al escribir: se repiten al leer porque una traza vieja
@@ -246,6 +284,13 @@ CLAVES_CONTEO_TOKENS = ("tokens_total", "tokens")
 LARGO_BLOB = 40
 CARACTERES_OPACOS = re.compile(r"[A-Za-z0-9_\-+/=.]+")
 
+# Prefijos de credencial conocidos. Un token que los trae no es un identificador
+# estructurado aunque su forma calce con la de un slug (`ghp_` + 36
+# alfanuméricos calza): el prefijo manda sobre la forma. El cuerpo mínimo es el
+# de `PATRON_CLAVE_SK`, para no redactar `sk-learn`.
+PREFIJOS_CREDENCIAL = ("ghp_", "github_pat_", "sk-")
+CUERPO_MINIMO_CREDENCIAL = 8
+
 # Identificadores estructurados que conservan su forma (regla 5 del módulo):
 # uuid, fecha u hora ISO, id de documento (`PROC-005`, `FAQ-016`) y slug de
 # escenario (`V01-fuera_de_dominio`).
@@ -268,6 +313,10 @@ MAX_PROFUNDIDAD_SANEADO = 20
 # cuerpo de error del proveedor puede traer cientos de caracteres con
 # parámetros internos; lo que el informe necesita es la clase y el estado.
 LARGO_TEXTO = 120
+
+# Largo de la huella con la que se cita una traza sin `trace_id` ni `timestamp`:
+# ocho hexadecimales distinguen las trazas de una corrida sin copiar la pregunta.
+LARGO_HUELLA = 8
 
 # Fracción de la latencia del turno más lento que, atribuida a los pasos de
 # herramientas, cambia la atribución del cuello de botella. Medio turno es el
@@ -339,6 +388,26 @@ DEFINICIONES = {
 # --------------------------------------------------------------------------
 # Redacción de texto libre
 # --------------------------------------------------------------------------
+def _enmascarar_autorizacion(encontrado: re.Match) -> str:
+    """Enmascara el payload de un encabezado de autorización completo.
+
+    Conserva la clave, el separador, la comilla de cierre y el esquema (`Basic`,
+    `Bearer`, …), que no es el secreto. El payload y lo que venga después en el
+    mismo segmento pasan a `[credencial]`: con relleno base64 y campos sueltos
+    después no se sabe dónde termina. Un valor de una palabra se reemplaza
+    entero.
+    """
+    valor = encontrado.group("valor")
+    comilla = valor[0] if valor[:1] in "\"'" else ""
+    interior = valor[1:-1] if comilla and valor.endswith(comilla) else valor
+    partes = interior.split(None, 1)
+    if len(partes) == 2 and re.fullmatch(ESQUEMA_AUTORIZACION, partes[0]):
+        reemplazo = f"{partes[0]} {MARCA_CREDENCIAL}"
+    else:
+        reemplazo = MARCA_CREDENCIAL
+    return f"{encontrado.group('clave')}{comilla}{reemplazo}{comilla}"
+
+
 def _es_clave_de_autorizacion(nombre: str) -> bool:
     """True si la clave es un encabezado de autorización (o una variante)."""
     return "authorization" in nombre.strip().lower()
@@ -360,6 +429,10 @@ def _redactar_par_clave(encontrado: re.Match) -> str:
     if not _es_clave_sensible(nombre):
         return encontrado.group(0)
     valor = encontrado.group("valor")
+    # Un valor que ya lleva la marca viene de la pasada de autorización: dejarlo
+    # intacto conserva el separador original y evita encadenar dos redacciones.
+    if PATRON_VALOR_REDACTADO.fullmatch(valor):
+        return encontrado.group(0)
     if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
         comilla, interior = valor[0], valor[1:-1]
     else:
@@ -400,8 +473,24 @@ def _es_clave_sensible(nombre: str) -> bool:
     return any(marca in normalizado for marca in MARCAS_CLAVE_SENSIBLE)
 
 
+def _es_token_conocido(token: str) -> bool:
+    """True si el token trae un prefijo de credencial conocido y cuerpo suficiente.
+
+    `ghp_` + 36 alfanuméricos calza con el patrón de slug: sin esta regla
+    quedaría exento de la redacción de blobs por parecer un identificador.
+    """
+    minuscula = token.lower()
+    return any(
+        minuscula.startswith(prefijo)
+        and len(minuscula) >= len(prefijo) + CUERPO_MINIMO_CREDENCIAL
+        for prefijo in PREFIJOS_CREDENCIAL
+    )
+
+
 def _es_identificador_estructurado(token: str) -> bool:
     """True si el token tiene la forma de un identificador del proyecto."""
+    if _es_token_conocido(token):
+        return False
     return any(
         patron.fullmatch(token)
         for patron in (
@@ -426,9 +515,11 @@ def _parece_blob_opaco(token: str) -> bool:
 
 
 def _redactar_token(token: str) -> str:
-    """Redacta un token si es un blob opaco, conservando la puntuación final."""
+    """Redacta un token si es un blob opaco o trae un prefijo de credencial."""
     nucleo = token.rstrip(".,;:!?)]}\"'")
-    if not nucleo or not _parece_blob_opaco(nucleo):
+    if not nucleo:
+        return token
+    if not (_es_token_conocido(nucleo) or _parece_blob_opaco(nucleo)):
         return token
     return MARCA_CREDENCIAL + token[len(nucleo) :]
 
@@ -445,16 +536,19 @@ def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
     → `[correo]`; pares clave-valor sensibles en cualquier formato —encabezado
     (`Authorization: Basic …`), JSON embebido (`"authorization": "Basic …"`) o
     suelto (`token=…`)—, `Bearer <token>`, claves `sk-...` y blobs opacos de 40
-    caracteres o más con letras y dígitos → `[credencial]`. En un par de
-    autorización se conserva el esquema y se redacta el payload; en el resto de
-    las claves sensibles se redacta el valor completo. Los identificadores
-    estructurados (uuid, ISO, id de documento, slug de escenario) no se tocan. El resto se recorta a `largo` caracteres con puntos
+    caracteres o más con letras y dígitos → `[credencial]`. En un encabezado de
+    autorización se conserva el esquema y se redacta el payload completo, con
+    etiqueta delante, relleno base64 o campos después; en el resto de las
+    claves sensibles se redacta el valor entero. Los identificadores
+    estructurados (uuid, ISO, id de documento, slug de escenario) no se tocan,
+    salvo que traigan un prefijo de credencial conocido. El resto se recorta a `largo` caracteres con puntos
     suspensivos y los espacios repetidos se colapsan para que el valor quepa en
     una línea de tabla. Con `largo=None` no recorta: es la forma que usa el
     saneado de ingreso, donde el recorte todavía no corresponde.
     """
     # `valor or ""` convertiría el 0 de una tabla en una celda vacía.
     limpio = " ".join(str("" if valor is None else valor).split())
+    limpio = PATRON_AUTORIZACION.sub(_enmascarar_autorizacion, limpio)
     limpio = PATRON_CLAVE_VALOR.sub(_redactar_par_clave, limpio)
     limpio = PATRON_BEARER.sub(MARCA_CREDENCIAL, limpio)
     limpio = PATRON_CLAVE_SK.sub(MARCA_CREDENCIAL, limpio)
@@ -780,6 +874,14 @@ def _trace_id(traza: dict) -> str:
     return valor.strip() if isinstance(valor, str) and valor.strip() else ""
 
 
+def _huella(texto: str) -> str:
+    """Huella corta y estable de un texto, para citarlo sin copiarlo."""
+    # sha256 truncado y no `hash()`, que cambia con `PYTHONHASHSEED` y rompería
+    # el determinismo. Es un identificador, no una defensa criptográfica: lo que
+    # evita publicar la pregunta es que la cita sea un digest y no texto.
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:LARGO_HUELLA]
+
+
 def _cita(traza: dict) -> str:
     """Identificador citable de la traza, con sustituto para las anteriores a T1.
 
@@ -788,6 +890,11 @@ def _cita(traza: dict) -> str:
     único estable que las distingue y decir de dónde sale el número es más
     honesto que inventar un identificador. El prefijo deja explícito que no es
     un `trace_id`, así que un lector no puede confundir una cita con la otra.
+
+    Si la traza tampoco trae `timestamp`, la cita es la **huella** de su
+    pregunta, nunca su texto: la pregunta es el campo con más texto libre y
+    usarla como cita convirtió una redacción best-effort en un conducto de
+    publicación. Ocho hexadecimales la identifican sin publicar un carácter.
     """
     # `trace_id` y `timestamp` los escribe el llamador, así que son texto libre
     # hasta que se demuestre lo contrario: un uuid y un ISO pasan intactos, y
@@ -798,11 +905,8 @@ def _cita(traza: dict) -> str:
     marca = str(traza.get("timestamp") or "").strip()
     if marca:
         return f"sin-trace-id@{redactar_texto(marca, 40)}"
-    # La pregunta se redacta antes de recortar: normalizar quitaría la arroba y
-    # el punto, y el correo quedaría partido en dos palabras sin que nadie
-    # pudiera notar que se redactó algo.
-    pregunta = redactar_texto(str(traza.get("pregunta") or ""), 40)
-    return f"sin-trace-id@{pregunta}" if pregunta else "sin-trace-id@?"
+    pregunta = str(traza.get("pregunta") or "").strip()
+    return f"sin-trace-id@{_huella(pregunta)}" if pregunta else "sin-trace-id@?"
 
 
 def _documentos_de(traza: dict) -> list[str] | None:

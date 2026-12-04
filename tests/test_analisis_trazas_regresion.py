@@ -1,4 +1,4 @@
-"""Regresión de los cinco hallazgos congelados de la revisión nativa de T2b."""
+"""Regresión de los hallazgos congelados de la revisión nativa de T2b."""
 
 import json
 
@@ -31,7 +31,62 @@ def test_redaccion(pregunta, secreto):
     r = analizar([traza(pregunta=pregunta, latencia_seg=5.0, pasos=pasos)])
     salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
     assert not any(secreto in salida for salida in salidas)
-    assert analisis_trazas.MARCA_CREDENCIAL in salidas[0]
+    # La marca se comprueba en la redacción de ingreso: la pregunta ya no se
+    # copia a ninguna salida, así que el informe no tiene dónde mostrarla.
+    assert analisis_trazas.MARCA_CREDENCIAL in analisis_trazas.redactar_texto(
+        pregunta, None
+    )
+
+
+# Los tres hallazgos de la ronda 2 comparten un solo conducto: la pregunta de
+# una traza sin `trace_id` ni `timestamp` se copiaba como cita. Cada caso se
+# comprueba en las dos capas: la salida publicada y la redacción de ingreso.
+GH = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+FUGAS = [
+    pytest.param("header: Authorization: Basic dTpwYQ==", "dTpwYQ==", id="R1-001"),
+    pytest.param(GH, GH, id="R1-002"),
+    pytest.param(
+        "Authorization: Basic dXNlcjpwd2Q= status=ok", "dXNlcjpwd2Q=", id="R3-001"
+    ),
+]
+
+
+@pytest.mark.parametrize(("pregunta", "secreto"), FUGAS)
+def test_redaccion_en_la_salida(pregunta, secreto):
+    """Ninguna de las dos salidas publicadas lleva el credential."""
+    pasos = [{"nombre": "consultar_caso", "duracion_seg": 2.0}]
+    r = analizar([traza(pregunta=pregunta, latencia_seg=5.0, pasos=pasos)])
+    salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+    assert not any(secreto in salida for salida in salidas)
+
+
+@pytest.mark.parametrize(("pregunta", "secreto"), FUGAS)
+def test_redaccion_en_el_texto(pregunta, secreto):
+    """La redacción de ingreso tapa el payload, no solo la cita de la traza."""
+    redactado = analisis_trazas.redactar_texto(pregunta, None)
+    assert secreto not in redactado
+    assert analisis_trazas.MARCA_CREDENCIAL in redactado
+
+
+def citas(valor: object) -> list[str]:
+    """Todas las citas `sin-trace-id@…` del informe, a cualquier profundidad."""
+    if isinstance(valor, (dict, list)):
+        hijos = valor.values() if isinstance(valor, dict) else valor
+        return [cita for hijo in hijos for cita in citas(hijo)]
+    return [valor] if isinstance(valor, str) and "sin-trace-id@" in valor[:14] else []
+
+
+def test_cita_sin_texto_de_la_pregunta():
+    """Sin `trace_id` ni `timestamp` la cita es una huella, nunca la pregunta."""
+    pregunta = "urgente: necesito el estado del caso de ana@ejemplo.cl"
+    pasos = [{"nombre": "consultar_caso", "duracion_seg": 2.0}]
+    r = analizar([traza(pregunta=pregunta, latencia_seg=5.0, pasos=pasos)])
+    assert citas(r) and not any("urgente" in c or "ana@" in c for c in citas(r))
+    salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+    assert not any("urgente" in salida or "ana@" in salida for salida in salidas)
+    una = analisis_trazas._cita({"pregunta": "una consulta"})
+    assert una == analisis_trazas._cita({"pregunta": "una consulta"})
+    assert una != analisis_trazas._cita({"pregunta": "otra consulta"})
 
 
 def escenarios(id_variante: str = " V01-control ") -> dict:
