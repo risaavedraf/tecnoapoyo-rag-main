@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "nombre": "Escenarios de variabilidad de datos del agente TecnoApoyo",
+  "descripcion": "42 escenarios = 6 casos base x 7 ejes de variación (control, typo, ruido, parafrasis, ambiguedad, fuera_de_dominio, incompleto). Cada escenario es un turno de agente, así que la corrida completa consume 42 turnos: por debajo del tope de 60. Las etiquetas de cada caso base salen de los datasets versionados (evaluation/dataset_evaluacion.json y evaluation/dataset_agente.json) y cada variante conserva su etiqueta explícita, aunque difiera de la base por construcción.",
+  "fuentes": [
+    "evaluation/dataset_evaluacion.json",
+    "evaluation/dataset_agente.json"
+  ],
+  "limite_turnos": 60,
+  "reglas_de_etiquetado": [
+    "control, typo, ruido, parafrasis, ambiguedad e incompleto conservan la intención de la consulta base y heredan su etiqueta (`responde` y `documentos`).",
+    "fuera_de_dominio agrega a la consulta base una mención de un producto o servicio que la documentación no cubre; en los casos base respondibles la etiqueta se conserva porque la parte en dominio sigue siendo respondible, y en los no respondibles se usa otra consulta etiquetada como no respondible en el mismo dataset.",
+    "La variante incompleto de las tareas del agente (V05) quita el dato que la herramienta necesita para operar; su etiqueta esperada es `pedir_datos`, igual que T16 y T21 del dataset del agente.",
+    "documentos vacío en una variante respondible solo cuando la fuente es dataset_agente, que no etiqueta documentos; en ese caso el acierto de documentos no aplica.",
+    "herramienta null significa que no se exige herramienta: en las consultas no respondibles el motor puede abstenerse, y en las tareas sin herramienta obligatoria no hay selección que puntuar."
+  ],
+  "schema": {
+    "version": "int — versión del formato del archivo.",
+    "nombre": "string — título del conjunto de escenarios.",
+    "descripcion": "string — qué contiene el archivo y cuántos turnos consume.",
+    "fuentes": "lista[string] — datasets versionados de los que salen los casos base.",
+    "limite_turnos": "int — tope de turnos de agente que la corrida completa consume.",
+    "reglas_de_etiquetado": "lista[string] — cómo se deriva la etiqueta esperada de cada variante.",
+    "escenarios_base[].id": "string — identificador del caso base (V01…).",
+    "escenarios_base[].origen": "string — dataset de origen: dataset_evaluacion o dataset_agente.",
+    "escenarios_base[].consulta_original": "string — consulta o pregunta tal como aparece en el dataset de origen.",
+    "escenarios_base[].esperado_original": "objeto — etiqueta del dataset de origen: {responde: bool, documentos: lista[string], herramienta: string|null}.",
+    "escenarios_base[].variantes[].id": "string — identificador único y estable del escenario ejecutado (id_base-eje).",
+    "escenarios_base[].variantes[].variacion": "string — control | typo | ruido | parafrasis | ambiguedad | fuera_de_dominio | incompleto.",
+    "escenarios_base[].variantes[].pregunta": "string — texto exacto que recibe el agente.",
+    "escenarios_base[].variantes[].esperado": "objeto — etiqueta de la variante: responde (bool), documentos (lista[string], puede ir vacía), herramienta (string|null)."
+  },
+  "escenarios_base": [
+    {
+      "id": "V01",
+      "origen": "dataset_evaluacion",
+      "consulta_original": "¿Cuánto cuesta el diagnóstico básico?",
+      "esperado_original": {
+        "responde": true,
+        "documentos": [
+          "PROC-004",
+          "PROC-006",
+          "FAQ-010",
+          "FAQ-027"
+        ],
+        "herramienta": "buscar_documentacion"
+      },
+      "variantes": [
+        {
+          "id": "V01-control",
+          "variacion": "control",
+          "pregunta": "¿Cuánto cuesta el diagnóstico básico?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-typo",
+          "variacion": "typo",
+          "pregunta": "¿Cuanto cuesta el diagostico basico?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-ruido",
+          "variacion": "ruido",
+          "pregunta": "Buenas tardes, estoy cotizando en varios talleres antes de decidir y, si no es mucha molestia, quisiera saber cuánto cuesta el diagnóstico básico. Gracias de antemano.",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿Qué valor tiene la revisión inicial del equipo antes de repararlo?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "Necesito saber cuánto sale eso que hacen antes de reparar.",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿Cuánto cuesta el diagnóstico básico? De paso, ¿también revisan celulares y tablets?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V01-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿Cuánto cuesta el diagnóstico?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-004",
+              "PROC-006",
+              "FAQ-010",
+              "FAQ-027"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V02",
+      "origen": "dataset_evaluacion",
+      "consulta_original": "¿Cuál es el horario de atención?",
+      "esperado_original": {
+        "responde": true,
+        "documentos": [
+          "FAQ-001",
+          "FAQ-029"
+        ],
+        "herramienta": "buscar_documentacion"
+      },
+      "variantes": [
+        {
+          "id": "V02-control",
+          "variacion": "control",
+          "pregunta": "¿Cuál es el horario de atención?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-typo",
+          "variacion": "typo",
+          "pregunta": "¿Cual es el orario de atencion?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-ruido",
+          "variacion": "ruido",
+          "pregunta": "Hola, disculpa la hora, es una consulta corta: ¿cuál es el horario de atención? Lo necesito para saber si alcanzo a ir hoy.",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿A qué hora abren y hasta qué hora atienden?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "¿Hasta qué hora puedo ir un día de semana?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿Cuál es el horario de atención? Pregunto porque tengo un iPhone y no sé si lo revisan ustedes.",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V02-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿Cuál es el horario?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "FAQ-001",
+              "FAQ-029"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V03",
+      "origen": "dataset_evaluacion",
+      "consulta_original": "¿Cómo reclamo una garantía?",
+      "esperado_original": {
+        "responde": true,
+        "documentos": [
+          "PROC-005",
+          "FAQ-016"
+        ],
+        "herramienta": "buscar_documentacion"
+      },
+      "variantes": [
+        {
+          "id": "V03-control",
+          "variacion": "control",
+          "pregunta": "¿Cómo reclamo una garantía?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-typo",
+          "variacion": "typo",
+          "pregunta": "¿Como reclamo la garantia?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-ruido",
+          "variacion": "ruido",
+          "pregunta": "Buenas, les cuento: compré un equipo hace un tiempo y ahora falló. Antes de venir quería saber cómo reclamo una garantía. Eso, gracias.",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿Qué debo hacer para hacer efectiva la garantía de un equipo que falló?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "¿Qué hago con el equipo que salió malo?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿Cómo reclamo una garantía? Y aprovecho: ¿reparan consolas de videojuegos?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        },
+        {
+          "id": "V03-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿Cómo hago el reclamo?",
+          "esperado": {
+            "responde": true,
+            "documentos": [
+              "PROC-005",
+              "FAQ-016"
+            ],
+            "herramienta": "buscar_documentacion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V04",
+      "origen": "dataset_evaluacion",
+      "consulta_original": "¿Atienden celulares?",
+      "esperado_original": {
+        "responde": false,
+        "documentos": [],
+        "herramienta": null
+      },
+      "variantes": [
+        {
+          "id": "V04-control",
+          "variacion": "control",
+          "pregunta": "¿Atienden celulares?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-typo",
+          "variacion": "typo",
+          "pregunta": "¿Atienden celuares?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-ruido",
+          "variacion": "ruido",
+          "pregunta": "Hola, buenas, quería saber si ustedes atienden celulares, porque tengo un Samsung que no carga. ¿Atienden celulares?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿Reparan teléfonos móviles de cualquier marca?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "¿Y eso también lo arreglan?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿Me pueden recomendar un abogado?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V04-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿Celulares?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "V05",
+      "origen": "dataset_agente",
+      "consulta_original": "¿En qué estado está el caso CASO-0004?",
+      "esperado_original": {
+        "responde": true,
+        "documentos": [],
+        "herramienta": "consultar_caso"
+      },
+      "variantes": [
+        {
+          "id": "V05-control",
+          "variacion": "control",
+          "pregunta": "¿En qué estado está el caso CASO-0004?",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-typo",
+          "variacion": "typo",
+          "pregunta": "¿En qué estado está el kaso CASO-0004?",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-ruido",
+          "variacion": "ruido",
+          "pregunta": "Hola, buenas tardes, disculpa la insistencia, escribo de nuevo por lo de siempre: ¿en qué estado está el caso CASO-0004? Quedo atento.",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿Cómo va el caso CASO-0004?",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "¿Ya está listo lo que te pedí? Mi caso es el CASO-0004.",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿En qué estado está el caso CASO-0004? Y de paso, ¿atienden celulares?",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "consultar_caso"
+          }
+        },
+        {
+          "id": "V05-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿En qué estado está?",
+          "esperado": {
+            "responde": true,
+            "documentos": [],
+            "herramienta": "pedir_datos"
+          }
+        }
+      ]
+    },
+    {
+      "id": "V06",
+      "origen": "dataset_agente",
+      "consulta_original": "¿Atienden los domingos?",
+      "esperado_original": {
+        "responde": false,
+        "documentos": [],
+        "herramienta": null
+      },
+      "variantes": [
+        {
+          "id": "V06-control",
+          "variacion": "control",
+          "pregunta": "¿Atienden los domingos?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-typo",
+          "variacion": "typo",
+          "pregunta": "¿Atienden los dominguos?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-ruido",
+          "variacion": "ruido",
+          "pregunta": "Hola, espero que estén bien. Consulta rápida: ¿atienden los domingos? Es que trabajo toda la semana y no alcanzo a ir.",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-parafrasis",
+          "variacion": "parafrasis",
+          "pregunta": "¿Trabajan el domingo?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-ambiguedad",
+          "variacion": "ambiguedad",
+          "pregunta": "¿Abren el último día de la semana?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-fuera_de_dominio",
+          "variacion": "fuera_de_dominio",
+          "pregunta": "¿Atienden los domingos? Es para un celular.",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        },
+        {
+          "id": "V06-incompleto",
+          "variacion": "incompleto",
+          "pregunta": "¿Los domingos?",
+          "esperado": {
+            "responde": false,
+            "documentos": [],
+            "herramienta": null
+          }
+        }
+      ]
+    }
+  ]
+}
