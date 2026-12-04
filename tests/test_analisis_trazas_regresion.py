@@ -68,6 +68,40 @@ def test_redaccion_en_el_texto(pregunta, secreto):
     assert analisis_trazas.MARCA_CREDENCIAL in redactado
 
 
+# La marca `[credencial]` no es prueba de redacción previa: un valor con palabras
+# propias delante de ella volvía intacto y publicaba el secreto. Solo la marca
+# sola —o el esquema con la marca, que produce la pasada de autorización— es
+# idempotencia.
+MARCA_CON_COLA = [
+    pytest.param("password=secreto [credencial]", "secreto", id="REG-001"),
+    pytest.param("Authorization: secreto123 status=ok", "secreto123", id="REG-002"),
+]
+
+
+@pytest.mark.parametrize(("pregunta", "secreto"), MARCA_CON_COLA)
+def test_marca_con_palabras_delante(pregunta, secreto):
+    """Una palabra propia antes de la marca es un secreto, no un esquema."""
+    pasos = [{"nombre": "consultar_caso", "duracion_seg": 2.0}]
+    r = analizar([traza(pregunta=pregunta, latencia_seg=5.0, pasos=pasos)])
+    salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+    assert not any(secreto in salida for salida in salidas)
+    redactado = analisis_trazas.redactar_texto(pregunta, None)
+    assert secreto not in redactado
+    assert redactado.startswith(pregunta.split("=")[0].split(":")[0])
+    assert analisis_trazas.MARCA_CREDENCIAL in redactado
+
+
+def test_marca_sola_sigue_siendo_idempotente():
+    """La marca sola no se vuelve a redactar: es el caso que la justifica."""
+    redactar = analisis_trazas.redactar_texto
+    assert redactar("password=[credencial]", None) == "password=[credencial]"
+    assert redactar("Authorization: Basic [credencial]", None).endswith(
+        "Basic [credencial]"
+    )
+    # El campo ajeno que venía después se conserva: no es parte del secreto.
+    assert redactar("Authorization: secreto123 status=ok", None).endswith("status=ok")
+
+
 def citas(valor: object) -> list[str]:
     """Todas las citas `sin-trace-id@…` del informe, a cualquier profundidad."""
     if isinstance(valor, (dict, list)):
@@ -87,6 +121,22 @@ def test_cita_sin_texto_de_la_pregunta():
     una = analisis_trazas._cita({"pregunta": "una consulta"})
     assert una == analisis_trazas._cita({"pregunta": "una consulta"})
     assert una != analisis_trazas._cita({"pregunta": "otra consulta"})
+
+
+SURROGATES = [
+    pytest.param("\ud800 urgente", id="inicio"),
+    pytest.param("a" * 45 + " \ud800 urgente", id="mas-alla-del-corte-viejo"),
+]
+
+
+@pytest.mark.parametrize("pregunta", SURROGATES)
+def test_cita_con_unicode_malformado(pregunta):
+    """Un surrogate suelto no puede romper la huella de la cita (REG-003)."""
+    pasos = [{"nombre": "consultar_caso", "duracion_seg": 2.0}]
+    r = analizar([traza(pregunta=pregunta, latencia_seg=5.0, pasos=pasos)])
+    assert citas(r)
+    assert analisis_trazas.markdown(r).strip()
+    assert json.dumps(r, ensure_ascii=False)
 
 
 def escenarios(id_variante: str = " V01-control ") -> dict:

@@ -223,7 +223,7 @@ PATRON_CLAVE_VALOR = re.compile(
     + NOMBRE_CLAVE
     + r"'|"
     + NOMBRE_CLAVE
-    + r")\s*[:=]\s*(?P<valor>"
+    + r")(?P<sep>\s*[:=]\s*)(?P<valor>"
     + VALOR_COMILLADO
     + r"|"
     + PALABRA_VALOR
@@ -253,10 +253,6 @@ PATRON_AUTORIZACION = re.compile(
     + PALABRA_VALOR
     + r")*)"
 )
-
-# Valor que ya está redactado: `[credencial]` solo o con el esquema delante.
-# Se reconoce para no encadenar una segunda redacción sobre el mismo tramo.
-PATRON_VALOR_REDACTADO = re.compile(r"(?:\S+\s+)?" + re.escape(MARCA_CREDENCIAL))
 
 # Redacción por nombre de clave. Son las mismas marcas que aplica
 # `src.observabilidad` al escribir: se repiten al leer porque una traza vieja
@@ -395,13 +391,17 @@ def _enmascarar_autorizacion(encontrado: re.Match) -> str:
     `Bearer`, …), que no es el secreto. El payload y lo que venga después en el
     mismo segmento pasan a `[credencial]`: con relleno base64 y campos sueltos
     después no se sabe dónde termina. Un valor de una palabra se reemplaza
-    entero.
+    entero. Una palabra seguida de una asignación (`secreto123 status=ok`) no es
+    un esquema —detrás de un esquema va su payload, no un campo ajeno—: es un
+    secreto de una palabra, así que se redacta él y el campo se conserva.
     """
     valor = encontrado.group("valor")
     comilla = valor[0] if valor[:1] in "\"'" else ""
     interior = valor[1:-1] if comilla and valor.endswith(comilla) else valor
-    partes = interior.split(None, 1)
-    if len(partes) == 2 and re.fullmatch(ESQUEMA_AUTORIZACION, partes[0]):
+    partes = interior.split()
+    if len(partes) >= 2 and re.match(ASIGNACION_SIGUIENTE, partes[1]):
+        reemplazo = " ".join([MARCA_CREDENCIAL, *partes[1:]])
+    elif len(partes) >= 2 and re.fullmatch(ESQUEMA_AUTORIZACION, partes[0]):
         reemplazo = f"{partes[0]} {MARCA_CREDENCIAL}"
     else:
         reemplazo = MARCA_CREDENCIAL
@@ -422,17 +422,16 @@ def _redactar_par_clave(encontrado: re.Match) -> str:
     (`Basic`, `Bearer`, `Digest`, …), que no es el secreto, y se reemplaza el
     payload; para el resto de las claves sensibles el valor entero se convierte
     en `[credencial]`. La forma original (comillas, separador) se conserva para
-    que el texto siga siendo legible como evidencia.
+    que el texto siga siendo legible como evidencia. La marca `[credencial]` no
+    se toma como prueba de redacción previa: un valor que la lleva con palabras
+    propias delante (`secreto [credencial]`) es un secreto sin redactar, y una
+    segunda pasada sobre un valor ya redactado devuelve el mismo texto.
     """
     clave = encontrado.group("clave")
     nombre = clave.strip("'\"")
     if not _es_clave_sensible(nombre):
         return encontrado.group(0)
     valor = encontrado.group("valor")
-    # Un valor que ya lleva la marca viene de la pasada de autorización: dejarlo
-    # intacto conserva el separador original y evita encadenar dos redacciones.
-    if PATRON_VALOR_REDACTADO.fullmatch(valor):
-        return encontrado.group(0)
     if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
         comilla, interior = valor[0], valor[1:-1]
     else:
@@ -444,7 +443,7 @@ def _redactar_par_clave(encontrado: re.Match) -> str:
         )
     else:
         reemplazo = MARCA_CREDENCIAL
-    return f"{clave}={comilla}{reemplazo}{comilla}"
+    return f"{clave}{encontrado.group('sep')}{comilla}{reemplazo}{comilla}"
 
 
 def _es_clave_sensible(nombre: str) -> bool:
@@ -879,7 +878,10 @@ def _huella(texto: str) -> str:
     # sha256 truncado y no `hash()`, que cambia con `PYTHONHASHSEED` y rompería
     # el determinismo. Es un identificador, no una defensa criptográfica: lo que
     # evita publicar la pregunta es que la cita sea un digest y no texto.
-    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:LARGO_HUELLA]
+    # `errors="replace"` porque un texto mal formado —un surrogate suelto de un
+    # JSON viejo— tiene que citarse igual: la cita no puede tumbar el análisis.
+    seguro = texto.encode("utf-8", "replace")
+    return hashlib.sha256(seguro).hexdigest()[:LARGO_HUELLA]
 
 
 def _cita(traza: dict) -> str:
