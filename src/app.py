@@ -26,6 +26,7 @@ Comandos especiales:
 Uso:
     python -m src.app
 """
+
 import sys
 import json
 from pathlib import Path
@@ -41,7 +42,7 @@ from rich.syntax import Syntax  # noqa: E402 - imports tras el sys.path.insert
 from rich.table import Table
 from rich.text import Text  # noqa: E402 - imports tras el sys.path.insert
 
-from src import arranque, config, seleccion  # noqa: E402
+from src import arranque, config, metricas, seleccion  # noqa: E402
 from src.agente import AgenteTecnoApoyo, clave_de_argumentos  # noqa: E402
 from src.casos import RepositorioCasos  # noqa: E402
 from src.herramientas import crear_herramientas  # noqa: E402
@@ -90,9 +91,7 @@ def preparar_entorno():
     engine = motor
     # El resumidor de la estrategia 'resumen' usa el mismo modelo del motor y
     # cae al resumidor local si el proveedor falla (config.MEMORIA_RESUMIDOR).
-    memoria = Memoria(
-        resumidor=crear_resumidor(config.MEMORIA_RESUMIDOR, engine.llm)
-    )
+    memoria = Memoria(resumidor=crear_resumidor(config.MEMORIA_RESUMIDOR, engine.llm))
 
 
 # El agente se construye al primer uso para no pagar el repositorio de casos
@@ -262,8 +261,13 @@ def _confirmar_en_consola(accion, resumen):
     detalle = "\n".join(
         f"  {clave}: {_valor_visible(valor)}" for clave, valor in resumen.items()
     )
-    console.print(Panel(f"[bold]{accion}[/bold]\n{detalle}",
-                        title="Escritura propuesta", border_style="yellow"))
+    console.print(
+        Panel(
+            f"[bold]{accion}[/bold]\n{detalle}",
+            title="Escritura propuesta",
+            border_style="yellow",
+        )
+    )
     if _transmision_actual is not None:
         _transmision_actual.detener_para_prompt()
     eleccion = seleccion.elegir(
@@ -271,11 +275,14 @@ def _confirmar_en_consola(accion, resumen):
         "¿Confirmas la escritura?",
         (
             seleccion.Opcion(
-                "Sí, escribir", "si",
+                "Sí, escribir",
+                "si",
                 descripcion=f"Ejecuta {accion} y la deja registrada.",
             ),
             seleccion.Opcion(
-                "No, cancelar", "no", predeterminada=True,
+                "No, cancelar",
+                "no",
+                predeterminada=True,
                 descripcion="No se escribe nada y la acción se descarta.",
             ),
         ),
@@ -303,12 +310,17 @@ def obtener_agente():
         # identificado, `listar_casos` se niega a listar en vez de mostrar los
         # casos de otros clientes.
         herramientas = crear_herramientas(
-            repositorio, engine, _confirmar_en_consola,
-            alcance="sesion", cliente_actual=cliente_actual,
+            repositorio,
+            engine,
+            _confirmar_en_consola,
+            alcance="sesion",
+            cliente_actual=cliente_actual,
             al_identificar=establecer_cliente,
         )
         _agente = AgenteTecnoApoyo(
-            herramientas=herramientas, memoria=memoria, modo=config.AGENTE_MODO,
+            herramientas=herramientas,
+            memoria=memoria,
+            modo=config.AGENTE_MODO,
             # El mismo lector que reciben las tools: el agente lo consulta en
             # cada turno para poner el cliente en el prompt del sistema y del
             # planificador, y para el atajo determinista de identificación.
@@ -360,8 +372,7 @@ def _pasos_del_ultimo_plan(pasos_ejecutados):
         return pasos
     ultimo = max(conocidos)
     return [
-        paso for paso in pasos
-        if getattr(paso, ATRIBUTO_INTENTO_PLAN, None) == ultimo
+        paso for paso in pasos if getattr(paso, ATRIBUTO_INTENTO_PLAN, None) == ultimo
     ]
 
 
@@ -436,9 +447,9 @@ def plan_como_texto(plan, pasos_ejecutados=None):
         pasos_ejecutados
     )
     for paso in pasos:
-        fallo = _veredicto_de(
-            paso, veredictos_por_id, veredictos_por_argumentos
-        ) is False
+        fallo = (
+            _veredicto_de(paso, veredictos_por_id, veredictos_por_argumentos) is False
+        )
         texto.append("\n")
         texto.append(f"{paso.get('id', '?')}  ", style="dim")
         if fallo:
@@ -446,9 +457,7 @@ def plan_como_texto(plan, pasos_ejecutados=None):
         texto.append(str(paso.get("herramienta", "?")), style="bold")
         dependencias = paso.get("depende_de") or []
         if dependencias:
-            texto.append(
-                f"  ← {' '.join(str(d) for d in dependencias)}", style="dim"
-            )
+            texto.append(f"  ← {' '.join(str(d) for d in dependencias)}", style="dim")
         if fallo:
             texto.append("  falló", style="bold red")
         texto.append("\n")
@@ -499,10 +508,14 @@ def mostrar_plan(plan, consola=None, como_json=False, pasos_ejecutados=None):
         texto = plan_como_json(datos)
         if texto is None:
             return False
-        destino.print(Panel(
-            Syntax(texto, "json", word_wrap=True),
-            title="Plan · JSON", title_align="left", border_style="cyan",
-        ))
+        destino.print(
+            Panel(
+                Syntax(texto, "json", word_wrap=True),
+                title="Plan · JSON",
+                title_align="left",
+                border_style="cyan",
+            )
+        )
         return True
     pasos = datos.get("pasos") or []
     if pasos:
@@ -512,10 +525,14 @@ def mostrar_plan(plan, consola=None, como_json=False, pasos_ejecutados=None):
     render = plan_como_texto(datos, pasos_ejecutados=pasos_ejecutados)
     if render is None:
         return False
-    destino.print(Panel(
-        render,
-        title=titulo, title_align="left", border_style="cyan",
-    ))
+    destino.print(
+        Panel(
+            render,
+            title=titulo,
+            title_align="left",
+            border_style="cyan",
+        )
+    )
     return True
 
 
@@ -545,20 +562,25 @@ def mostrar_respuesta_agente(respuesta, ya_mostrada=False):
     if _activo_trazo and respuesta.pasos and not ya_mostrada:
         # Con streaming cada paso ya se imprimió al ejecutarse: repetir la
         # tabla gastaría pantalla en la misma información.
-        tabla = Table(title=f"Pasos ejecutados ({config.AGENTE_MODO})",
-                      show_lines=True, width=console.width)
+        tabla = Table(
+            title=f"Pasos ejecutados ({config.AGENTE_MODO})",
+            show_lines=True,
+            width=console.width,
+        )
         tabla.add_column("Herramienta", style="cyan")
         tabla.add_column("Ok", justify="center")
         tabla.add_column("Error")
         for paso in respuesta.pasos:
-            tabla.add_row(paso.herramienta, "sí" if paso.ok else "no",
-                          str(paso.error or ""))
+            tabla.add_row(
+                paso.herramienta, "sí" if paso.ok else "no", str(paso.error or "")
+            )
         console.print(tabla)
 
     fuentes = fuentes_de(respuesta.pasos) if _activo_trazo else []
     if fuentes:
-        tabla_fuentes = Table(title="Fuentes documentales", show_lines=True,
-                              width=console.width)
+        tabla_fuentes = Table(
+            title="Fuentes documentales", show_lines=True, width=console.width
+        )
         tabla_fuentes.add_column("Documento", style="cyan")
         tabla_fuentes.add_column("Título")
         tabla_fuentes.add_column("Relevancia", justify="right")
@@ -569,25 +591,29 @@ def mostrar_respuesta_agente(respuesta, ya_mostrada=False):
                 f"{float(fuente.get('score', 0)):.4f}",
             )
         console.print(tabla_fuentes)
-    console.print(f"[dim]Modo: {config.AGENTE_MODO} | pasos: {len(respuesta.pasos)} "
-                  f"| re-planes: {respuesta.replanes} | "
-                  f"tokens: {respuesta.tokens_total} | "
-                  f"latencia: {respuesta.latencia_seg}s[/dim]")
+    console.print(
+        f"[dim]Modo: {config.AGENTE_MODO} | pasos: {len(respuesta.pasos)} "
+        f"| re-planes: {respuesta.replanes} | "
+        f"tokens: {respuesta.tokens_total} | "
+        f"latencia: {respuesta.latencia_seg}s[/dim]"
+    )
 
 
 def banner():
-    console.print(Panel(
-        "[bold cyan]Asistente documental de TecnoApoyo[/bold cyan]\n"
-        "Asistente de atención al cliente basado en RAG "
-        "(LangChain + FAISS + endpoint compatible con OpenAI)\n"
-        f"Modelo: [green]{config.LLM_MODELO}[/green] | "
-        f"Embeddings: [green]{config.EMBEDDING_MODELO}[/green] | "
-        f"Modo: [green]{config.AGENTE_MODO}[/green] | "
-        f"Memoria: [green]{config.MEMORIA_ESTRATEGIA}[/green] | "
-        f"Chunks: [green]{_num_chunks()}[/green]",
-        title="RAG - EP1 Ingeniería de Soluciones con IA",
-        border_style="cyan",
-    ))
+    console.print(
+        Panel(
+            "[bold cyan]Asistente documental de TecnoApoyo[/bold cyan]\n"
+            "Asistente de atención al cliente basado en RAG "
+            "(LangChain + FAISS + endpoint compatible con OpenAI)\n"
+            f"Modelo: [green]{config.LLM_MODELO}[/green] | "
+            f"Embeddings: [green]{config.EMBEDDING_MODELO}[/green] | "
+            f"Modo: [green]{config.AGENTE_MODO}[/green] | "
+            f"Memoria: [green]{config.MEMORIA_ESTRATEGIA}[/green] | "
+            f"Chunks: [green]{_num_chunks()}[/green]",
+            title="RAG - EP1 Ingeniería de Soluciones con IA",
+            border_style="cyan",
+        )
+    )
 
 
 def guardar_sesion():
@@ -603,8 +629,10 @@ def guardar_sesion():
         memoria.largo.guardar_turno(id_sesion, "usuario", turno["pregunta"])
         memoria.largo.guardar_turno(id_sesion, "asistente", turno["respuesta"])
         turnos += 2
-    console.print(f"[green]Sesión guardada:[/green] {id_sesion} ({turnos} turnos). "
-                  f"Recupérela con /cargar {id_sesion}")
+    console.print(
+        f"[green]Sesión guardada:[/green] {id_sesion} ({turnos} turnos). "
+        f"Recupérela con /cargar {id_sesion}"
+    )
     return id_sesion
 
 
@@ -634,23 +662,25 @@ def main():
             console.print("[dim]¡Hasta pronto![/dim]")
             break
         if ultima.lower() == "/ayuda":
-            console.print(Markdown(
-                "- `/trazo on|off`: muestra/oculta los documentos recuperados\n"
-                "- `/plan`: card del plan del último turno; `/plan json` muestra "
-                "el JSON crudo; `/plan on|off` lo muestra al final de cada "
-                "turno planificado\n"
-                "- `/modo`: muestra el modo; `/modo reactivo|planificado` lo cambia\n"
-                "- `/cliente`: muestra el cliente de la sesión; "
-                "`/cliente <nombre>` lo identifica y `/cliente borrar` lo quita\n"
-                "- `/guardar`: guarda la sesión como reanudable (SQLite)\n"
-                "- `/sesiones`: lista las sesiones guardadas\n"
-                "- `/cargar <id>`: restaura una sesión en el corto plazo\n"
-                "- `/memoria`: lista los hechos recordados\n"
-                "- `/memoria borrar <clave>`: borra un hecho recordado\n"
-                "- `/stats`: resumen persistido de consultas, pasos y herramientas\n"
-                "- `/trazas`: últimas 10 trazas del día\n"
-                "- `/salir`: terminar la sesión"
-            ))
+            console.print(
+                Markdown(
+                    "- `/trazo on|off`: muestra/oculta los documentos recuperados\n"
+                    "- `/plan`: card del plan del último turno; `/plan json` muestra "
+                    "el JSON crudo; `/plan on|off` lo muestra al final de cada "
+                    "turno planificado\n"
+                    "- `/modo`: muestra el modo; `/modo reactivo|planificado` lo cambia\n"
+                    "- `/cliente`: muestra el cliente de la sesión; "
+                    "`/cliente <nombre>` lo identifica y `/cliente borrar` lo quita\n"
+                    "- `/guardar`: guarda la sesión como reanudable (SQLite)\n"
+                    "- `/sesiones`: lista las sesiones guardadas\n"
+                    "- `/cargar <id>`: restaura una sesión en el corto plazo\n"
+                    "- `/memoria`: lista los hechos recordados\n"
+                    "- `/memoria borrar <clave>`: borra un hecho recordado\n"
+                    "- `/stats`: resumen persistido de consultas, pasos y herramientas\n"
+                    "- `/trazas`: últimas 10 trazas del día\n"
+                    "- `/salir`: terminar la sesión"
+                )
+            )
             continue
         if ultima.lower().startswith("/trazo"):
             partes = ultima.split()
@@ -661,7 +691,9 @@ def main():
                 console.print("[dim]Uso: /trazo on | /trazo off[/dim]")
                 continue
             _activo_trazo = partes[1].lower() == "on"
-            console.print(f"[dim]Trazo: {'activado' if _activo_trazo else 'desactivado'}[/dim]")
+            console.print(
+                f"[dim]Trazo: {'activado' if _activo_trazo else 'desactivado'}[/dim]"
+            )
             continue
         if ultima.lower() == "/plan" or ultima.lower().startswith("/plan "):
             partes = ultima.split()
@@ -670,12 +702,15 @@ def main():
                     console.print(f"[dim]{_aviso_de_plan_ausente()}[/dim]")
                 continue
             if len(partes) == 2 and partes[1].lower() == "json":
-                if not mostrar_plan(ultimo_plan, como_json=True,
-                                     pasos_ejecutados=ultimos_pasos):
+                if not mostrar_plan(
+                    ultimo_plan, como_json=True, pasos_ejecutados=ultimos_pasos
+                ):
                     console.print(f"[dim]{_aviso_de_plan_ausente()}[/dim]")
                 continue
             if partes[1].lower() not in ("on", "off"):
-                console.print("[dim]Uso: /plan | /plan on | /plan off | /plan json[/dim]")
+                console.print(
+                    "[dim]Uso: /plan | /plan on | /plan off | /plan json[/dim]"
+                )
                 continue
             _activo_plan = partes[1].lower() == "on"
             console.print(
@@ -689,9 +724,11 @@ def main():
                 continue
             elegido = partes[1].strip().lower()
             if elegido not in config.MODOS_AGENTE:
-                console.print(f"[yellow]Modo '{partes[1]}' no válido. "
-                              f"Se mantiene {config.AGENTE_MODO}. "
-                              f"Opciones: {', '.join(config.MODOS_AGENTE)}[/yellow]")
+                console.print(
+                    f"[yellow]Modo '{partes[1]}' no válido. "
+                    f"Se mantiene {config.AGENTE_MODO}. "
+                    f"Opciones: {', '.join(config.MODOS_AGENTE)}[/yellow]"
+                )
                 continue
             config.AGENTE_MODO = elegido
             console.print(f"[green]Modo: {elegido}[/green]")
@@ -744,14 +781,18 @@ def main():
                 if not hechos:
                     console.print("[dim]No hay hechos recordados.[/dim]")
                     continue
-                tabla = Table(title="Memoria de largo plazo", show_lines=True,
-                              width=console.width)
+                tabla = Table(
+                    title="Memoria de largo plazo", show_lines=True, width=console.width
+                )
                 tabla.add_column("Clave", style="cyan")
                 tabla.add_column("Valor")
                 tabla.add_column("Actualizado", justify="center")
                 for hecho in hechos:
-                    tabla.add_row(str(hecho["clave"]), str(hecho["valor"]),
-                                  str(hecho.get("actualizado_en", "?")))
+                    tabla.add_row(
+                        str(hecho["clave"]),
+                        str(hecho["valor"]),
+                        str(hecho.get("actualizado_en", "?")),
+                    )
                 console.print(tabla)
                 continue
             if len(partes) == 3 and partes[1].lower() == "borrar":
@@ -768,8 +809,9 @@ def main():
                 console.print("[dim]No hay sesiones guardadas.[/dim]")
                 continue
             for sesion in sesiones:
-                console.print(f"[cyan]{sesion['id']}[/cyan] "
-                              f"({sesion.get('creada_en', '?')})")
+                console.print(
+                    f"[cyan]{sesion['id']}[/cyan] ({sesion.get('creada_en', '?')})"
+                )
             continue
         if ultima.lower().startswith("/cargar"):
             partes = ultima.split()
@@ -784,10 +826,13 @@ def main():
                 console.print(f"[yellow]{exc}[/yellow]")
                 continue
             if cargados:
-                console.print(f"[green]{cargados} turnos restaurados de "
-                              f"{partes[1]}.[/green]")
+                console.print(
+                    f"[green]{cargados} turnos restaurados de {partes[1]}.[/green]"
+                )
             else:
-                console.print(f"[yellow]La sesión '{partes[1]}' no tiene turnos.[/yellow]")
+                console.print(
+                    f"[yellow]La sesión '{partes[1]}' no tiene turnos.[/yellow]"
+                )
             continue
         if ultima.lower().startswith("/guardar"):
             if len(ultima.split()) > 1:
@@ -800,8 +845,9 @@ def main():
             if not trazas:
                 console.print("[dim]No hay trazas registradas.[/dim]")
                 continue
-            tabla = Table(title="Últimas 10 trazas", show_lines=True,
-                          width=console.width)
+            tabla = Table(
+                title="Últimas 10 trazas", show_lines=True, width=console.width
+            )
             tabla.add_column("Hora", style="cyan")
             tabla.add_column("Modo", justify="center")
             tabla.add_column("Pasos", justify="right")
@@ -822,25 +868,73 @@ def main():
             continue
         if ultima.lower() == "/stats":
             datos = resumen_stats()
-            console.print(f"[cyan]Consultas: {datos.get('consultas', 0)} | "
-                          f"Abstenciones: {datos.get('abstenciones', 0)} | "
-                          f"Pasos: {datos.get('pasos', 0)} | "
-                          f"Modo actual: {config.AGENTE_MODO}[/cyan]")
+            console.print(
+                f"[cyan]Consultas: {datos.get('consultas', 0)} | "
+                f"Abstenciones: {datos.get('abstenciones', 0)} | "
+                f"Pasos: {datos.get('pasos', 0)} | "
+                f"Modo actual: {config.AGENTE_MODO}[/cyan]"
+            )
             por_herramienta = datos.get("por_herramienta") or {}
+            # Agregados de observabilidad (T1): las mismas trazas, otras
+            # métricas. Las columnas de arriba no cambian; esto solo agrega.
+            agregados = metricas.resumen(metricas.cargar_trazas())
+
+            def _fmt(valor, decimales=3):
+                return "n/d" if valor is None else f"{valor:.{decimales}f}"
+
+            fallos_por_herramienta = agregados["errores"]["por_herramienta"]
             if por_herramienta:
-                tabla = Table(title="Distribución de herramientas (trazas)",
-                              width=console.width)
+                tabla = Table(
+                    title="Distribución de herramientas (trazas)", width=console.width
+                )
                 tabla.add_column("Herramienta", style="cyan")
                 tabla.add_column("Usos", justify="right")
-                for nombre, usos in sorted(por_herramienta.items(),
-                                           key=lambda par: par[1], reverse=True):
-                    tabla.add_row(str(nombre), str(usos))
+                tabla.add_column("Fallos", justify="right")
+                tabla.add_column("Tasa fallo", justify="right")
+                for nombre, usos in sorted(
+                    por_herramienta.items(), key=lambda par: par[1], reverse=True
+                ):
+                    fallos = fallos_por_herramienta.get(str(nombre)) or {}
+                    tabla.add_row(
+                        str(nombre),
+                        str(usos),
+                        str(fallos.get("fallos", 0)),
+                        _fmt(fallos.get("tasa_fallo"), 4),
+                    )
                 console.print(tabla)
             por_modo = datos.get("por_modo") or {}
             if por_modo:
-                resumen_modos = " | ".join(f"{modo}: {usos}"
-                                           for modo, usos in sorted(por_modo.items()))
+                resumen_modos = " | ".join(
+                    f"{modo}: {usos}" for modo, usos in sorted(por_modo.items())
+                )
                 console.print(f"[dim]Por modo: {resumen_modos}[/dim]")
+            latencias = agregados["latencia"]["general"]
+            metricas_errores = agregados["errores"]
+            metricas_recursos = agregados["recursos"]
+            acuerdo = agregados["consistencia"]
+            console.print(
+                f"[dim]Latencia s: p50 {_fmt(latencias['p50'])} | "
+                f"p95 {_fmt(latencias['p95'])} | "
+                f"p99 {_fmt(latencias['p99'])} | "
+                f"n {latencias['n']}[/dim]"
+            )
+            console.print(
+                f"[dim]Tasa de error: "
+                f"{_fmt(metricas_errores['tasa_error'], 4)} | "
+                f"Tasa de abstención: "
+                f"{_fmt(metricas_errores['tasa_abstencion'], 4)} | "
+                f"Pasos por consulta: "
+                f"{_fmt(metricas_recursos['pasos_promedio'], 2)} | "
+                f"Tokens promedio: "
+                f"{_fmt(metricas_recursos['tokens_promedio'], 2)}[/dim]"
+            )
+            console.print(
+                f"[dim]Acuerdo en consultas repetidas: "
+                f"{_fmt(acuerdo['tasa_acuerdo'], 4)} "
+                f"({acuerdo['grupos_repetidos']} grupos) | "
+                f"CV de latencia: "
+                f"{_fmt(acuerdo['coeficiente_variacion'], 4)}[/dim]"
+            )
             continue
 
         # La consulta ya no corre dentro de `console.status`: Rich Live no
@@ -859,9 +953,7 @@ def main():
                 ultima,
                 al_paso=_paso_ejecutado,
                 al_emitir=transmision.agregar if transmision is not None else None,
-                al_pensamiento=(
-                    mostrar_pensamiento if transmision is None else None
-                ),
+                al_pensamiento=(mostrar_pensamiento if transmision is None else None),
             )
         finally:
             # El `Live` no sobrevive al turno: ni con error del proveedor ni con
@@ -882,28 +974,35 @@ def main():
             and respuesta.respuesta == texto_transmitido
         )
         # El historial del motor sigue siendo la fuente de /stats y /guardar.
-        engine.historial.append({
-            "pregunta": respuesta.pregunta,
-            "respuesta": respuesta.respuesta,
-            "abstencion": respuesta.abstencion,
-            "error": respuesta.error,
-            "modo": config.AGENTE_MODO,
-            "tokens": respuesta.tokens_total,
-            "pasos": [{"herramienta": paso.herramienta, "ok": paso.ok}
-                      for paso in respuesta.pasos],
-        })
+        engine.historial.append(
+            {
+                "pregunta": respuesta.pregunta,
+                "respuesta": respuesta.respuesta,
+                "abstencion": respuesta.abstencion,
+                "error": respuesta.error,
+                "modo": config.AGENTE_MODO,
+                "tokens": respuesta.tokens_total,
+                "pasos": [
+                    {"herramienta": paso.herramienta, "ok": paso.ok}
+                    for paso in respuesta.pasos
+                ],
+            }
+        )
         # Traza por turno (IL2.4). Un fallo de escritura no afecta la respuesta:
         # `escribir_traza` devuelve None en vez de propagar.
         try:
             hechos_inyectados = len(memoria.largo.hechos_relevantes(ultima))
         except Exception:  # noqa: BLE001 - la métrica no puede romper el turno
             hechos_inyectados = 0
-        escribir_traza(traza_de_turno(
-            respuesta,
-            modo=config.AGENTE_MODO,
-            estrategia_memoria=config.MEMORIA_ESTRATEGIA,
-            hechos_inyectados=hechos_inyectados,
-        ))
+        escribir_traza(
+            traza_de_turno(
+                respuesta,
+                modo=config.AGENTE_MODO,
+                modelo=config.AGENTE_MODELO,
+                estrategia_memoria=config.MEMORIA_ESTRATEGIA,
+                hechos_inyectados=hechos_inyectados,
+            )
+        )
         mostrar_respuesta_agente(respuesta, ya_mostrada=ya_mostrada)
         ultimo_plan = respuesta.plan
         ultimos_pasos = list(respuesta.pasos)
