@@ -52,7 +52,7 @@ from src.observabilidad import (  # noqa: E402
     escribir_traza,
     fuentes_de,
     leer_trazas,
-    resumen_stats,
+    resumen_de_trazas,
     traza_de_turno,
 )
 from src.rag import RAGEngine  # noqa: E402
@@ -867,7 +867,11 @@ def main():
             console.print(tabla)
             continue
         if ultima.lower() == "/stats":
-            datos = resumen_stats()
+            # Una sola lectura para todas las cifras: con dos, la tabla de usos
+            # y las tasas podían venir de fotos distintas si otro proceso
+            # escribía en medio.
+            trazas = metricas.cargar_trazas()
+            datos = resumen_de_trazas(trazas)
             console.print(
                 f"[cyan]Consultas: {datos.get('consultas', 0)} | "
                 f"Abstenciones: {datos.get('abstenciones', 0)} | "
@@ -875,9 +879,9 @@ def main():
                 f"Modo actual: {config.AGENTE_MODO}[/cyan]"
             )
             por_herramienta = datos.get("por_herramienta") or {}
-            # Agregados de observabilidad (T1): las mismas trazas, otras
+            # Agregados de observabilidad (T1): la misma foto de trazas, otras
             # métricas. Las columnas de arriba no cambian; esto solo agrega.
-            agregados = metricas.resumen(metricas.cargar_trazas())
+            agregados = metricas.resumen(trazas)
 
             def _fmt(valor, decimales=3):
                 return "n/d" if valor is None else f"{valor:.{decimales}f}"

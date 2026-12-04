@@ -450,6 +450,40 @@ def test_el_trace_id_se_propaga_a_cada_paso_y_respeta_el_del_llamador(tmp_path):
     assert traza["pasos"][1]["error"] == "sin fecha"
 
 
+def test_escribir_traza_conserva_el_trace_id_que_ya_traen_los_pasos(tmp_path):
+    """Generar el `trace_id` del turno no reescribe el de los pasos.
+
+    Un llamador que omite el identificador del turno puede venir de una traza
+    de origen: si sus pasos ya comparten ese identificador, pisarlo deja los
+    pasos sin forma de unirse a la traza de la que vinieron.
+    """
+    turno = _turno(
+        pasos=[
+            {"herramienta": "buscar_documentacion", "trace_id": "origen-1"},
+            {
+                "herramienta": "calcular_plazo",
+                "trace_id": "origen-1",
+                "ok": False,
+                "error": "sin fecha",
+            },
+            {"herramienta": "listar_casos", "ok": True},
+        ],
+    )
+
+    observabilidad.escribir_traza(turno, ruta=tmp_path)
+
+    traza = observabilidad.leer_trazas(ruta=tmp_path)[-1]
+    # El turno sí recibe identidad propia: lo que faltaba, se generó.
+    assert uuid.UUID(traza["trace_id"]).version == 4
+    # Los pasos que ya traían identidad la conservan; al que no la traía se le
+    # rellena con la del turno.
+    assert [paso["trace_id"] for paso in traza["pasos"]] == [
+        "origen-1",
+        "origen-1",
+        traza["trace_id"],
+    ]
+
+
 def test_dos_turnos_escritos_reciben_trace_id_distintos(tmp_path):
     observabilidad.escribir_traza(_turno(), ruta=tmp_path)
     observabilidad.escribir_traza(_turno(), ruta=tmp_path)

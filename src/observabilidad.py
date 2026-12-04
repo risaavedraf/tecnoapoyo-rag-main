@@ -38,9 +38,9 @@ cronológicamente, que es lo que usa `leer_trazas` para devolver las últimas
 trazas en orden de lectura natural.
 
 Cada traza lleva un `trace_id` (uuid4) que identifica el turno y viaja también
-a cada paso registrado, de modo que una latencia o un fallo de herramienta se
-atribuye a la consulta que lo produjo. `escribir_traza` completa la identidad
-si el llamador no la trajo y nunca reescribe lo que el agente midió.
+a cada paso registrado que no traiga identidad propia, de modo que una latencia
+o un fallo de herramienta se atribuye a la consulta que lo produjo.
+`escribir_traza` completa la identidad si falta y nunca reescribe lo medido.
 """
 
 import json
@@ -187,9 +187,17 @@ def _trace_id_de(registro: dict) -> str:
 
 
 def _paso_con_trace_id(paso: Any, trace_id: str) -> Any:
-    """Copia del paso con el `trace_id` del turno, para atribuirlo a la traza."""
+    """Copia del paso atribuida al turno, sin pisar una identidad que ya trae.
+
+    Si el paso ya declara un `trace_id` con contenido se conserva: reescribirlo
+    lo deja sin forma de unirse a la traza de origen. Solo se rellena el que no
+    la trae.
+    """
     if not isinstance(paso, dict):
         return paso
+    existente = paso.get("trace_id")
+    if isinstance(existente, str) and existente.strip():
+        return dict(paso)
     return {**paso, "trace_id": trace_id}
 
 
@@ -208,6 +216,7 @@ def _con_trace_id(turno: dict) -> dict:
         registro["timestamp"] = datetime.now().isoformat(timespec="seconds")
     # Los pasos viajan en `pasos` o en `herramientas`: en las dos formas cada
     # registro se atribuye al turno, incluido el paso de una tool con error.
+    # Un paso que ya trae su propio `trace_id` lo conserva.
     for clave in CLAVES_PASOS:
         pasos = registro.get(clave)
         if isinstance(pasos, list):
@@ -223,8 +232,9 @@ def escribir_traza(turno: dict, ruta: Path | None = None) -> Path | None:
     día no se pisan: cada línea JSON es independiente.
 
     Antes de serializar se completa la identidad del turno (`trace_id` uuid4 si
-    falta, `timestamp` si la clave no existe) y se copia ese `trace_id` a cada
-    paso. La copia es nueva: el `turno` del llamador no se muta. Un
+    falta, `timestamp` si la clave no existe) y se atribuye ese `trace_id` a
+    cada paso que no traiga el suyo: el de un paso que ya lo declara se
+    conserva. La copia es nueva: el `turno` del llamador no se muta. Un
     `timestamp` que el llamador haya puesto, incluso vacío, no se pisa.
 
     Nunca lanza: ante cualquier fallo —directorio imposible de crear, permisos,
@@ -358,14 +368,16 @@ def _tiene_error(traza: dict) -> bool:
     )
 
 
-def resumen_stats(ruta: Path | None = None) -> dict:
-    """Agregados de todas las trazas del directorio (sin red, solo lectura).
+def resumen_de_trazas(trazas: list[dict]) -> dict:
+    """Agregados del resumen de `/stats` sobre trazas ya leídas.
 
-    Lee el directorio completo, no las últimas `leer_trazas` trazas: un
-    resumen acotado a 10 filas cambiaría en silencio el significado de
-    `consultas` en cuanto el directorio creciera.
+    Es la mitad pura de `resumen_stats`: recibe la lista de trazas que el
+    llamador ya tiene en la mano y no vuelve a leer el disco. `/stats` arma
+    todas sus cifras de una sola foto: con dos lecturas, un fallo agregado en
+    medio entraría en las tasas pero no en la tabla de usos, y la fila diría un
+    uso, un fallo y una tasa de 0,5.
 
-    Claves devueltas, todas derivadas de lo leído:
+    Claves devueltas, todas derivadas de la lista:
 
       - `consultas`: cantidad de trazas (una por turno).
       - `abstenciones`: trazas con `abstencion` verdadero.
@@ -379,7 +391,7 @@ def resumen_stats(ruta: Path | None = None) -> dict:
         numérico aporta 0 en vez de romper la suma.
       - `error`: trazas con error en el turno o en algún paso.
     """
-    trazas = _leer_todas(_carpeta(ruta))
+    trazas = list(trazas or [])
     por_herramienta: dict[str, int] = {}
     por_modo: dict[str, int] = {}
     stats = {
@@ -410,6 +422,17 @@ def resumen_stats(ruta: Path | None = None) -> dict:
         if _tiene_error(traza):
             stats["error"] += 1
     return stats
+
+
+def resumen_stats(ruta: Path | None = None) -> dict:
+    """Agregados de todas las trazas del directorio (sin red, solo lectura).
+
+    Lee el directorio completo, no las últimas `leer_trazas` trazas: un
+    resumen acotado a 10 filas cambiaría en silencio el significado de
+    `consultas` en cuanto el directorio creciera. Las claves devueltas son las
+    de `resumen_de_trazas`.
+    """
+    return resumen_de_trazas(_leer_todas(_carpeta(ruta)))
 
 
 # --- Extracción para la consola y armado de la traza ---------------------
