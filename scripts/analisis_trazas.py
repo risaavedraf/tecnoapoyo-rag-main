@@ -187,18 +187,37 @@ PATRON_CLAVE_SK = re.compile(r"\bsk-[A-Za-z0-9_\-]{8,}")
 # UN solo patrón para todo par clave-valor, venga como encabezado
 # (`Authorization: …`) o embebido en JSON (`"authorization": "…"`). La clave
 # puede estar comillada o no y el separador es `:` o `=`; el valor puede venir
-# comillado o como hasta tres palabras separadas por espacios (esquema y
-# payload). Qué hacer con el valor lo decide `_es_clave_sensible`, la misma
-# función que decide sobre las claves del diccionario: tener dos patrones que se
-# excluían entre sí dejaba abierta la mezcla de formatos
-# (`{"authorization":"Basic …"}`).
+# comillado —con comillas escapadas adentro, que no lo cierran— o como hasta tres
+# palabras separadas por espacios (esquema y payload). Qué hacer con el valor lo
+# decide `_es_clave_sensible`, la misma función que decide sobre las claves del
+# diccionario: tener dos patrones que se excluían entre sí dejaba abierta la
+# mezcla de formatos (`{"authorization":"Basic …"}`).
 NOMBRE_CLAVE = r"[A-Za-z_][A-Za-z0-9_.\-]*"
+# Una palabra de un valor sin comillas, ya precedida del `\s+` que la separa. La
+# primera puede ser cualquier token; las siguientes no pueden abrir otra
+# asignación (`clave=valor`). Si pudieran, el valor de un campo no sensible se
+# tragaría la credencial que viene después (`status=ok password=…`) y el callback
+# lo devolvería intacto. Una asignación cuenta solo con valor y separador simple:
+# si no, el relleno base64 (`dTpwYQ==`) se leería como clave `dTpwYQ` y el
+# payload quedaría a la vista.
+PALABRA_VALOR = r"[^\s,;'\")\]\}]+"
+ASIGNACION_SIGUIENTE = r"[\w.\-]+\s*[:=](?!=)\s*\S"
+PALABRA_VALOR_SIGUIENTE = r"(?:(?!" + ASIGNACION_SIGUIENTE + r")" + PALABRA_VALOR + r")"
+VALOR_COMILLADO = r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'"
 PATRON_CLAVE_VALOR = re.compile(
-    r"(?i)(?P<clave>"
-    r"\"" + NOMBRE_CLAVE + r"\"|'" + NOMBRE_CLAVE + r"'|" + NOMBRE_CLAVE +
-    r")\s*[:=]\s*"
-    r"(?P<valor>\"[^\"]*\"|'[^']*'"
-    r"|[^\s,;'\")\]\}]+(?:\s+[^\s,;'\")\]\}]+){0,2})"
+    r"(?i)(?P<clave>\""
+    + NOMBRE_CLAVE
+    + r"\"|'"
+    + NOMBRE_CLAVE
+    + r"'|"
+    + NOMBRE_CLAVE
+    + r")\s*[:=]\s*(?P<valor>"
+    + VALOR_COMILLADO
+    + r"|"
+    + PALABRA_VALOR
+    + r"(?:\s+"
+    + PALABRA_VALOR_SIGUIENTE
+    + r"){0,2})"
 )
 
 # Redacción por nombre de clave. Son las mismas marcas que aplica
@@ -213,7 +232,9 @@ MARCAS_CLAVE_SENSIBLE = (
     "secret",
     "authorization",
 )
-CLAVES_SENSIBLES_EXACTAS = frozenset({"token", "access_token", "bearer", "authorization"})
+CLAVES_SENSIBLES_EXACTAS = frozenset(
+    {"token", "access_token", "bearer", "authorization"}
+)
 # Contadores de tokens del turno: son métricas, no credenciales (`token` es
 # prefijo de `tokens_total`, así que se eximen por nombre antes de aplicar las
 # marcas).
@@ -346,9 +367,7 @@ def _redactar_par_clave(encontrado: re.Match) -> str:
     if _es_clave_de_autorizacion(nombre):
         partes = interior.split(None, 1)
         reemplazo = (
-            f"{partes[0]} {MARCA_CREDENCIAL}"
-            if len(partes) == 2
-            else MARCA_CREDENCIAL
+            f"{partes[0]} {MARCA_CREDENCIAL}" if len(partes) == 2 else MARCA_CREDENCIAL
         )
     else:
         reemplazo = MARCA_CREDENCIAL
@@ -398,8 +417,10 @@ def _parece_blob_opaco(token: str) -> bool:
     """True si el token es un blob largo y opaco que no es un identificador."""
     if len(token) < LARGO_BLOB or not CARACTERES_OPACOS.fullmatch(token):
         return False
-    if not (any(caracter.isalpha() for caracter in token)
-            and any(caracter.isdigit() for caracter in token)):
+    if not (
+        any(caracter.isalpha() for caracter in token)
+        and any(caracter.isdigit() for caracter in token)
+    ):
         return False
     return not _es_identificador_estructurado(token)
 
@@ -409,7 +430,7 @@ def _redactar_token(token: str) -> str:
     nucleo = token.rstrip(".,;:!?)]}\"'")
     if not nucleo or not _parece_blob_opaco(nucleo):
         return token
-    return MARCA_CREDENCIAL + token[len(nucleo):]
+    return MARCA_CREDENCIAL + token[len(nucleo) :]
 
 
 def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
@@ -637,7 +658,14 @@ def validar_escenarios(datos: Any) -> list[str]:
                 errores.append(f"{id_base or '?'}: una variante no es un objeto")
                 continue
             total += 1
-            identificador = str(variante.get("id") or "").strip()
+            crudo = variante.get("id")
+            identificador = str(crudo or "").strip()
+            if isinstance(crudo, str) and crudo != identificador:
+                # El índice guarda el `id` tal cual y la asociación lo recorta:
+                # un id con espacios alrededor nunca coincidiría con su traza.
+                errores.append(
+                    f"{identificador}: el `id` no debe tener espacios alrededor"
+                )
             if not identificador:
                 errores.append(f"{id_base or '?'}: una variante no declara `id`")
                 identificador = f"{id_base or '?'}-?"
@@ -1218,16 +1246,21 @@ def turno_mas_lento(trazas: list[dict] | None) -> dict | None:
 
 
 def extremos_dominados_por_herramienta(patrones: dict) -> list[dict]:
-    """Extremos por modo cuya mayor parte del tiempo está dentro de herramientas.
+    """Extremos cuya mayor parte del tiempo está dentro de herramientas.
 
     Es la selección que comparten el hallazgo y el Markdown: si el máximo global
     es un turno que esperó cuota (tiempo fuera de las herramientas), el extremo
     que sí se puede atribuir a una herramienta es otro, y los dos textos tienen
-    que elegir el mismo. Se deduplica por cita y se ordena de mayor a menor
-    fracción, con desempate por cita.
+    que elegir el mismo. El turno global se evalúa siempre por su propia
+    fracción —citarlo con el número de otro turno es afirmar sobre él algo que
+    su propio desglose contradice— y, cuando califica, se reporta junto al más
+    dominado. Se deduplica por cita y se ordena de mayor a menor fracción, con
+    desempate por cita.
     """
     candidatos: dict[str, dict] = {}
-    for datos in (patrones.get("turnos_mas_lentos_por_modo") or {}).values():
+    fuentes = [patrones.get("turno_mas_lento")]
+    fuentes.extend((patrones.get("turnos_mas_lentos_por_modo") or {}).values())
+    for datos in fuentes:
         if not datos or datos.get("fraccion_herramientas") is None:
             continue
         if float(datos["fraccion_herramientas"]) < UMBRAL_DOMINIO_HERRAMIENTA:
@@ -1235,8 +1268,7 @@ def extremos_dominados_por_herramienta(patrones: dict) -> list[dict]:
         candidatos[datos["trace_id"]] = datos
     return sorted(
         candidatos.values(),
-        key=lambda datos: (-float(datos["fraccion_herramientas"]),
-                           datos["trace_id"]),
+        key=lambda datos: (-float(datos["fraccion_herramientas"]), datos["trace_id"]),
     )
 
 
@@ -1388,11 +1420,7 @@ def _hallazgo(
         "titulo": redactar_texto(titulo, 200),
         "detalle": redactar_texto(detalle, 500),
         "evidencia": sorted(
-            {
-                redactar_texto(str(item), 80)
-                for item in evidencia
-                if str(item).strip()
-            }
+            {redactar_texto(str(item), 80) for item in evidencia if str(item).strip()}
         ),
         "numeros": numeros or {},
     }
@@ -1607,9 +1635,7 @@ def _hallazgos_de(
     if ordenados:
         partes = []
         for datos in ordenados:
-            herramientas = ", ".join(
-                f"`{nombre}`" for nombre in datos["herramientas"]
-            )
+            herramientas = ", ".join(f"`{nombre}`" for nombre in datos["herramientas"])
             partes.append(
                 f"modo {datos['modo']}: `{datos['trace_id']}` tardó "
                 f"{_texto_numero(datos['latencia_seg'], 3)} s, de los cuales "
@@ -1855,9 +1881,7 @@ def analizar(
     # El saneado va antes que cualquier agregado: así `src.metricas` recibe
     # texto ya redactado y sus claves (nombres de herramienta, por ejemplo)
     # tampoco pueden publicar un correo.
-    lista = sorted(
-        (sanear_traza(traza) for traza in trazas or []), key=_clave_de_orden
-    )
+    lista = sorted((sanear_traza(traza) for traza in trazas or []), key=_clave_de_orden)
     indice = indice_de_escenarios(escenarios)
     planos = escenarios_planos(escenarios)
     ids_planos = sorted({str(plano.get("id")) for plano in planos if plano.get("id")})
@@ -2257,11 +2281,23 @@ def markdown(resultado: dict) -> str:
     # Los extremos ya presentados no se repiten en el desglose por modo.
     presentados = {lento_global["trace_id"]} if lento_global else set()
     dominados = extremos_dominados_por_herramienta(patrones)
-    if dominados and lento_global and dominados[0]["trace_id"] != lento_global["trace_id"]:
+    if (
+        dominados
+        and lento_global
+        and dominados[0]["trace_id"] != lento_global["trace_id"]
+    ):
         dominante = dominados[0]
         presentados.add(dominante["trace_id"])
-        herramientas = ", ".join(
-            f"`{nombre}`" for nombre in dominante["herramientas"]
+        herramientas = ", ".join(f"`{nombre}`" for nombre in dominante["herramientas"])
+        # El veredicto del máximo global sale de SU fracción, no de la del turno
+        # que se acaba de citar: usar otra cita afirmaba sobre el global algo
+        # que su propio desglose desmiente.
+        fraccion_global = lento_global["fraccion_herramientas"]
+        veredicto_global = (
+            "también está dominado por herramientas"
+            if fraccion_global is not None
+            and fraccion_global >= UMBRAL_DOMINIO_HERRAMIENTA
+            else "no está dominado por herramientas"
         )
         lineas.append(
             f"- Turno más lento con herramienta dominante: "
@@ -2272,8 +2308,8 @@ def markdown(resultado: dict) -> str:
             f"de {herramientas or 'una herramienta'} y "
             f"{_texto_numero(dominante['resto_seg'], 3)} s fuera de ellas: esa cola "
             f"no es tiempo de modelo. El máximo global "
-            f"(`{lento_global['trace_id']}`) no está dominado por herramientas: "
-            f"{_texto_tasa_libre(lento_global['fraccion_herramientas'])} de su "
+            f"(`{lento_global['trace_id']}`) {veredicto_global}: "
+            f"{_texto_tasa_libre(fraccion_global)} de su "
             f"tiempo está dentro de ellas."
         )
     por_modo = patrones.get("turnos_mas_lentos_por_modo") or {}
