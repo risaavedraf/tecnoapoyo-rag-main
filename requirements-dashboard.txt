@@ -1,0 +1,52 @@
+# Dependencias exclusivas del dashboard de observabilidad (IE4 / S3).
+#
+# NO reemplazan a `requirements.txt` ni a `requirements-dev.txt`: el agente y los
+# scripts de evaluación corren sin estos paquetes, y la suite también, con una
+# excepción: `tests/test_generar_figuras.py` importa matplotlib y se salta con
+# `pytest.importorskip` cuando no está instalado (el resto de los tests corre
+# igual y `pytest --collect-only` no falla). Se instala para las dos salidas de
+# T3:
+#
+#   - la app de Streamlit:    streamlit run dashboard/app.py
+#   - las figuras del informe: python scripts/generar_figuras.py
+#
+# Uso local:
+#   python -m pip install -r requirements-dashboard.txt
+#
+# Cada entrada se declara por lo que este código importa de forma directa o por
+# una dependencia transitiva que el paquete superior NO arrastra. Verificado con
+# Python 3.11, streamlit 1.63.0, plotly 7.0.0, matplotlib 3.11.1, pandas 3.0.3,
+# jinja2 3.1.6 y python-dotenv 1.2.2.
+
+# App del dashboard (`dashboard/app.py`). El piso cubre las APIs que usa:
+# `st.metric(..., border=True)` para la fila de tarjetas y `width="stretch"` en
+# tablas y gráficos (reemplazan al viejo `use_container_width`).
+streamlit>=1.50
+
+# Gráficos interactivos: marcas de p50/p95 sobre el histograma, heatmap de la
+# matriz de abstención y barras agrupadas. Streamlit lo declara solo como extra
+# (`streamlit[charts]`), así que sin esta línea no existe en un entorno limpio.
+plotly>=5.18
+
+# Figuras PNG del informe (`scripts/generar_figuras.py`) con backend `Agg`: no
+# necesita pantalla ni servidor de ventanas. También es un extra de Streamlit
+# (`streamlit[charts]`), no una dependencia base.
+matplotlib>=3.7
+
+# Tablas del dashboard. Streamlit ya lo arrastra (lo importa y lo fija en su
+# metadata), pero este código lo importa de forma directa: declararlo evita
+# depender del rango que elija Streamlit.
+pandas>=2.0
+
+# Styler de pandas (`DataFrame.style.apply`) para el coloreado por severidad de
+# la tabla de hallazgos. pandas solo declara jinja2 como extra
+# (`pandas[output-formatting]`), no como dependencia base: hoy llega de rebote
+# porque Altair —dependencia de Streamlit— la requiere, pero una función que
+# usamos no debe colgar de la cadena de un tercero. Se declara explícitamente.
+jinja2>=3.1
+
+# `src/config.py` hace `from dotenv import load_dotenv` al cargar `.env`, y
+# `dashboard/datos.py` importa `src.config` para resolver la ruta por defecto de
+# las trazas. Ya está en el `requirements.txt` de la raíz (el agente lo necesita),
+# pero se declara aquí para que este archivo sea autosuficiente.
+python-dotenv>=1.0

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe técnico EP3: observabilidad del agente TecnoApoyo</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 9.6pt; line-height: 1.24; color: #111;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .hoja {
+    width: 210mm; min-height: 296mm; padding: 12mm 16mm 7mm 16mm;
+    display: flex; flex-direction: column; page-break-after: always;
+  }
+  .hoja:last-child { page-break-after: auto; }
+  .contenido { flex: 1 0 auto; }
+  .pie {
+    margin-top: auto; padding-top: 2mm; border-top: 0.4pt solid #888;
+    font-size: 7.4pt; color: #444; display: flex; justify-content: space-between;
+  }
+  h1 { font-size: 16pt; line-height: 1.08; margin: 0 0 1.5mm 0; letter-spacing: -0.2pt; }
+  h1 span { font-size: 11.5pt; font-weight: 600; color: #333; }
+  .kicker { font-size: 7.6pt; letter-spacing: 0.6pt; text-transform: uppercase; color: #555; margin-bottom: 1.6mm; }
+  .meta { font-size: 8.4pt; color: #333; line-height: 1.35; margin-bottom: 2.2mm; }
+  .regla { border: 0; border-top: 1.6pt solid #1f3a5f; margin: 0 0 2.2mm 0; }
+  h2 {
+    font-size: 11.4pt; color: #1f3a5f; margin: 2.4mm 0 1.1mm 0;
+    padding-bottom: 0.5mm; border-bottom: 0.5pt solid #b9c6d6;
+    break-after: avoid; page-break-after: avoid;
+  }
+  h3 { font-size: 10pt; margin: 2mm 0 0.9mm 0; break-after: avoid; page-break-after: avoid; }
+  p { margin: 0 0 1.2mm 0; text-align: justify; hyphens: auto; }
+  .lead { font-size: 9.4pt; color: #222; }
+  ul, ol { margin: 0.5mm 0 1.3mm 0; padding-left: 5mm; }
+  li { margin: 0 0 0.7mm 0; text-align: justify; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.7pt; }
+  table { width: 100%; border-collapse: collapse; margin: 0.7mm 0 1.6mm 0; font-size: 7.7pt; line-height: 1.17; }
+  th, td { border: 0.4pt solid #9aa8b8; padding: 0.7mm 1.1mm; vertical-align: top; text-align: left; }
+  th { background: #e7edf4; font-weight: 600; }
+  thead { display: table-header-group; }
+  tr, td, th { break-inside: avoid; page-break-inside: avoid; }
+  .tabla-titulo { font-size: 8.4pt; margin: 1.4mm 0 0.5mm 0; break-after: avoid; }
+  .num { text-align: right; }
+  .nota {
+    font-size: 8.1pt; line-height: 1.2; margin: 1.4mm 0 1.3mm 0;
+    padding: 1.2mm 1.8mm; border-left: 2.2pt solid #a35a00; background: #fdf5e6;
+    break-inside: avoid; page-break-inside: avoid; text-align: left;
+  }
+  .nota b { color: #7a4300; }
+  .refs p { font-size: 8.2pt; line-height: 1.2; margin: 0 0 0.9mm 0; padding-left: 5mm; text-indent: -5mm; text-align: left; }
+  .refs a { color: #111; text-decoration: none; }
+  .fuerte { font-weight: 600; }
+  .figuras { display: flex; gap: 2.6mm; align-items: flex-start; margin: 1.2mm 0 0.4mm 0; break-inside: avoid; page-break-inside: avoid; }
+  .figuras figure { margin: 0; flex: 1 1 0; }
+  figure { margin: 1.4mm 0 1.4mm 0; break-inside: avoid; page-break-inside: avoid; }
+  figure img { display: block; width: 100%; height: auto; border: 0.4pt solid #d5dde6; }
+  figcaption { font-size: 7.4pt; line-height: 1.16; color: #333; margin-top: 0.7mm; text-align: left; }
+  .fig-angosta { max-width: 132mm; margin-left: auto; margin-right: auto; }
+  .reflexion {
+    border: 0.6pt dashed #7d8ea3; background: #f7f9fb; padding: 2mm 2.4mm;
+    margin: 1.4mm 0 2mm 0; break-inside: avoid; page-break-inside: avoid;
+  }
+  .reflexion .titulo { font-weight: 600; font-size: 9.2pt; color: #1f3a5f; margin-bottom: 1mm; }
+  .reflexion .lineas { height: 28mm; border-bottom: 0.3pt solid #9aa8b8; margin-bottom: 1.2mm;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 6.6mm, #c9d3de 6.6mm, #c9d3de 6.8mm); }
+  .reflexion p { font-size: 8.2pt; color: #333; margin: 0; }
+  .reflexion ul { font-size: 8.2pt; color: #333; margin: 0.6mm 0 0 0; }
+  .reflexion li { margin-bottom: 0.4mm; }
+  .compacto { margin-top: 0.5mm; }
+</style>
+</head>
+<body>
+
+<!-- ===================== PÁGINA 1 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <div class="kicker">ISY1010 · Ingeniería de Soluciones con IA · Evaluación Parcial N°3</div>
+    <h1>Observabilidad del agente TecnoApoyo<br><span>Informe técnico EP3</span></h1>
+    <div class="meta">
+      Ricardo Saavedra · Agustín Fernández · Diciembre de 2026<br>
+      Repositorio: https://github.com/risaavedraf/tecnoapoyo-rag-main
+    </div>
+    <hr class="regla">
+
+    <p class="lead">Este informe documenta la observabilidad implementada sobre el agente RAG de TecnoApoyo (EP1–EP2).
+    El encargo pedía medir el comportamiento del agente en escenarios con variabilidad de datos (IL3.1), analizar sus
+    registros de ejecución para identificar puntos de falla o mejora (IL3.2) y entregar un dashboard y un informe con
+    recomendaciones justificadas por esas mediciones (IE3–IE5). El sistema no se reescribió: se instrumentó el turno, se
+    agregaron métricas sobre las trazas y se construyó un dashboard que lee las mismas métricas. La unidad de medida es la
+    traza de un turno; el corpus analizado tiene 91 trazas, 45 de ellas con <code>escenario_id</code> de una corrida de
+    42 escenarios.</p>
+
+    <h2>1. Introducción y objetivos</h2>
+    <p>El encargo de la EP3 es observar un agente de IA ya existente, no construir otro: aplicar métricas de observabilidad
+    sobre el agente RAG de TecnoApoyo, analizar sus registros con herramientas de trazabilidad y usar ambos resultados para
+    recomendar mejoras. Los objetivos se ordenan por indicador: <b>IL3.1</b> exige aplicar correctamente métricas de
+    precisión, latencia y consistencia en escenarios con variabilidad de datos; <b>IL3.2</b>, analizar los registros de
+    ejecución para identificar puntos de falla o de mejora en un flujo automatizado. La entrega cubre cinco métricas
+    (precisión, latencia, consistencia, frecuencia de errores y uso de recursos), un corpus de escenarios con variabilidad
+    controlada, un análisis reproducible de 30 hallazgos priorizados y un dashboard en Streamlit. Cada cifra del análisis
+    proviene de <code>informe/hallazgos_trazabilidad.md</code>, cuya fuente son las trazas y la salida de
+    <code>python scripts/analisis_trazas.py</code>; no hay valores de ejemplo.</p>
+
+    <h2>2. Métricas de observabilidad implementadas (IE1–IE2, IL3.1)</h2>
+    <p>El turno dejó de ser una línea de texto y pasó a ser una traza con identidad: <code>trace_id</code> (uuid4) por
+    turno, copiado a cada paso, con <code>timestamp</code>, <code>modo</code>, <code>modelo</code>, <code>pregunta</code>,
+    <code>respuesta</code>, <code>plan</code>, <code>pasos</code> (<code>herramienta</code>, <code>argumentos</code>,
+    <code>ok</code>, <code>error</code>, <code>duracion_seg</code>), <code>tokens</code>, <code>latencia_seg</code>,
+    <code>abstencion</code>, <code>error</code> y, en la corrida de escenarios, <code>escenario_id</code> y
+    <code>documentos_recuperados</code>. La idea de un identificador de traza propagado a cada paso sigue el modelo de
+    trazas y spans de OpenTelemetry (OpenTelemetry Authors, s.f.). <code>src/metricas.py</code> agrega esas trazas sin red y
+    sin reloj: percentiles, tasas, recursos y consistencia. <code>scripts/analisis_trazas.py</code> añade lo que no se puede
+    calcular sin la etiqueta: precisión contra el ground truth, acierto de documentos y consistencia por caso base. La
+    división es deliberada: <code>src/metricas.py</code> no conoce el dataset y por eso no puede —ni debe— inventar una
+    precisión.</p>
+
+    <p class="tabla-titulo"><b>Tabla 1. Métricas implementadas y valor medido en la corrida.</b></p>
+    <table>
+      <thead><tr><th style="width:15%">Métrica</th><th style="width:38%">Definición aplicada</th><th style="width:18%">Implementación</th><th style="width:29%">Valor medido</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Precisión de abstención</td>
+          <td>Matriz VP/FP/FN/VN contra el <code>responde</code> de la etiqueta, solo sobre el cohorte de escenarios; una traza con error de turno no es una decisión</td>
+          <td><code>scripts/analisis_trazas.py</code> (<code>precision</code>)</td>
+          <td>Exactitud 76.19 %; matriz 8/4/6/24; precisión 66.67 %; recall 57.14 %</td>
+        </tr>
+        <tr>
+          <td>Latencia</td>
+          <td>Percentiles por rango más cercano sobre <code>latencia_seg</code> del turno y <code>duracion_seg</code> de cada paso</td>
+          <td><code>src/metricas.py</code> (<code>latencia</code>)</td>
+          <td>p50 20.580 s; p95 61.041 s; p99 89.622 s (n = 91)</td>
+        </tr>
+        <tr>
+          <td>Consistencia</td>
+          <td>Acuerdo del desenlace con el mayoritario del grupo y dispersión de latencias; por pregunta normalizada en <code>src/metricas.py</code>, por caso base en el análisis</td>
+          <td><code>src/metricas.py</code> (<code>consistencia</code>); <code>scripts/analisis_trazas.py</code> (<code>consistencia_por_base</code>)</td>
+          <td>V04 50 %; V01 75 % (100 % sin el <code>429</code>); V03 100 %</td>
+        </tr>
+        <tr>
+          <td>Frecuencia de errores</td>
+          <td>Turnos con <code>error</code>, o con un paso con <code>error</code> no vacío, sobre el total de trazas; tasa de fallo por herramienta</td>
+          <td><code>src/metricas.py</code> (<code>errores</code>)</td>
+          <td>20 de 91 (21.98 %); 14 abstenciones (15.38 %); <code>crear_caso</code> 3 de 6</td>
+        </tr>
+        <tr>
+          <td>Uso de recursos</td>
+          <td>Tokens y pasos por turno; la traza no registra CPU ni memoria</td>
+          <td><code>src/metricas.py</code> (<code>recursos</code>)</td>
+          <td>369 054 tokens; 4 055.54 por turno; máximo 7 594; 0.82 pasos por consulta</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><b>Precisión.</b> La exactitud de 76.19 % sale de 42 consultas evaluables (3 quedaron fuera por error de turno
+    <code>429</code>), y se descompone en 8 abstenciones correctas, 4 falsas abstenciones, 6 respuestas injustificadas y 24
+    respuestas correctas. El acierto de la herramienta esperada fue 16 de 28 (57.14 %) y el de documentos 11 de 21
+    (52.38 %), con una cobertura de 42.86 %. Esa distancia entre desenlace y fundamentación es el hallazgo que la exactitud
+    esconde (§3).</p>
+
+    <p><b>Latencia.</b> El p50 de 20.580 s y el p95 de 61.041 s se calculan sobre las 91 trazas, pero la corrida de
+    escenarios estuvo limitada a ~2 solicitudes por minuto: el modo planificado (p50 59.888 s) mide el limitador, no al
+    agente. La referencia sin limitador es el modo reactivo de consola: p50 2.400 s y p95 40.100 s sobre 24 trazas. Se
+    informan ambos y se declara la cuota, porque una SLI sin su contexto de medición no es interpretable (Beyer et al.,
+    2018).</p>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP3</span><span>pág. 1 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 2 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <p><b>Consistencia y errores.</b> El acuerdo entre variantes equivalentes va del 50 % de V04 al 100 % de V03; V01 y
+    V02 llegan al 100 % cuando no se cuentan los <code>429</code>, que no son decisiones del agente. En errores, 20 de 91
+    trazas registraron alguno (21.98 %) y hubo 14 abstenciones (15.38 %); los tipos son <code>RateLimitError</code> 8,
+    <code>plan_invalido</code> 4 y <code>replan_agotado</code> 3. <code>buscar_documentacion</code> no falló ninguna vez en
+    40 usos; los fallos se concentran en herramientas de escritura y de casos.</p>
+
+    <p><b>Recursos.</b> El corpus consumió 369 054 tokens en 91 trazas (4 055.54 por turno; máximo 7 594) y 0.82 pasos
+    por consulta. No se midió CPU ni memoria: la traza no las registra y estimarlas habría sido inventar una medición; la
+    métrica de recursos es, por ahora, tokens y pasos, y así se declara.</p>
+
+    <h2>3. Análisis de registros y trazabilidad (IE3, IL3.2)</h2>
+    <p><b>Método.</b> Se construyeron 42 escenarios a partir de 6 casos base etiquetados
+    (<code>evaluation/escenarios_variabilidad.json</code>), replicados en 7 ejes: control, typo, ruido, paráfrasis,
+    ambigüedad, fuera de dominio e incompleto. Cada variante lleva su etiqueta esperada. La corrida usó
+    <code>ministral-8b-latest</code> en modo planificado y <code>--solicitudes-por-minuto 2</code>; necesitó 45 intentos
+    porque el proveedor rechazó 3 con <code>429</code>, y es reanudable: un rechazo no cuenta como escenario cumplido. El
+    corpus tiene 91 trazas: 45 declaran <code>escenario_id</code> y 46 no (consola y corridas previas). La atribución es por
+    <code>escenario_id</code>, nunca por el texto de la pregunta; las 46 sin identificador quedan fuera de precisión y
+    consistencia, pero suman a latencia, errores y recursos. El análisis es offline y determinista: dos ejecuciones sobre el
+    mismo directorio producen el mismo informe, y toda cadena se redacta al ingresar (correos, credenciales,
+    <code>Bearer</code>, claves <code>sk-…</code>).</p>
+
+    <p><b>Resultados.</b> La exactitud de abstención es 76.19 % (matriz 8/4/6/24), pero ese número esconde el hallazgo
+    principal: en <b>10 de las 21 variantes respondibles</b> (V01–V03) la traza no recuperó ningún documento etiquetado, y
+    en <b>9 de ellas el turno no llamó a ninguna herramienta</b>. El agente respondió sin buscar. V02 es el caso más nítido:
+    solo el control reintentado recuperó documentos (<code>FAQ-001</code>, <code>FAQ-021</code>, <code>FAQ-022</code>); las
+    otras seis variantes respondieron con cero recuperaciones. El acierto de documentos (11 de 21, 52.38 %) y la cobertura
+    (42.86 %) muestran que la exactitud mide el desenlace, no la fundamentación.</p>
+
+    <p>Los 30 hallazgos se ordenan por severidad (<code>10 × casos afectados + prioridad del tipo</code>; no es una
+    probabilidad). Los puntos de falla y cuellos de botella más fuertes son:</p>
+    <ul>
+      <li><b>F1. Responder sin recuperación (hallazgos 1 y 2; severidad 101 y 93).</b> El planificador puede cerrar un turno
+      sin <code>buscar_documentacion</code> y el agente sintetiza igual: 9 de 21 variantes respondibles, con las trazas de
+      V01-ruido <code>00eda989…</code>, V02-typo <code>889a5949…</code> y V03-ambigüedad <code>5bbed87a…</code> como
+      evidencia. La mejora es exigir recuperación o abstenerse.</li>
+      <li><b>F2. El guard de dominio falla en los dos sentidos (hallazgos 4, 7, 10 y 11; el de mayor severidad, 55).</b>
+      Se evade con sinónimos: V04-paráfrasis («¿Reparan teléfonos móviles de cualquier marca?», <code>83e077d6…</code>) se
+      respondió con <code>FAQ-021</code>, <code>PROC-004</code> y <code>FAQ-010</code> aunque la etiqueta es no respondible.
+      Y se activa de más: V03-fuera_de_dominio (<code>4e59ce06…</code>) se abstuvo pese a recuperar <code>FAQ-016</code> y
+      <code>PROC-005</code>, sus dos documentos etiquetados. V04 es la única base con 50 % de acuerdo real, y 5 variantes
+      cambian el desenlace de su control.</li>
+      <li><b>F3. Dato faltante sin <code>pedir_datos</code> (hallazgos 22 y 27; severidad 18 y 13).</b> V05-incompleto («¿En
+      qué estado está?», <code>b7abf16b…</code>) consultó el caso y buscó documentación, pero terminó absteniéndose; T16 y
+      T21 del dataset esperan que pida el dato que falta.</li>
+      <li><b>F4. El plan JSON falla en <code>ministral-8b-latest</code> (hallazgos 5, 6 y 8; severidad 52, 47 y 37).</b>
+      4 turnos con <code>plan_invalido</code> y 3 con <code>replan_agotado</code>, 5 re-planes en 5 turnos y 2 consultas con
+      4 pasos frente al umbral de 3.00. Es un fallo del modo planificado, no del modelo RAG.</li>
+    </ul>
+
+    <p><b>Cuellos de botella.</b> <code>crear_caso</code> tiene p50 13.109 s y p95 78.734 s (6.01×) en 6 usos, con 3
+    fallos; el turno reactivo de 82.650 s tuvo 78.734 s (95.26 %) dentro de la herramienta, y la traza no permite separar
+    espera humana de cómputo. <code>buscar_documentacion</code> es rápida (p50 0.452 s, p99 2.933 s, 0 fallos en 40 usos). El
+    máximo global (89.622 s), de la corrida limitada a 2 rpm, no registró tiempo en herramientas: no es el mismo turno.</p>
+
+    <div class="figuras">
+      <figure>
+        <img src="figuras/matriz_abstencion.png" alt="Matriz de abstención: 8 VP, 4 FP, 6 FN y 24 VN sobre 42 consultas.">
+        <figcaption><b>Figura 1.</b> Matriz de abstención: 8 VP, 4 FP, 6 FN y 24 VN sobre 42 consultas evaluables
+        (exactitud 76.19 %, precisión 66.67 %, recall 57.14 %).</figcaption>
+      </figure>
+      <figure>
+        <img src="figuras/hallazgos_top10.png" alt="Top 10 de hallazgos por severidad.">
+        <figcaption><b>Figura 2.</b> Top 10 de hallazgos por severidad; los hallazgos 1 y 2 son los de mayor impacto. La
+        severidad ordena, no estima probabilidad ni daño.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP3</span><span>pág. 2 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 3 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <h2>4. Dashboard de monitoreo (IE4)</h2>
+    <p>El dashboard es una app Streamlit (<code>dashboard/app.py</code>) sobre una capa de datos pura
+    (<code>dashboard/datos.py</code>) que delega en <code>scripts/analisis_trazas.py</code> y <code>src/metricas.py</code>:
+    una sola definición por métrica, para que la app y el informe no puedan publicar dos números distintos. Muestra tarjetas
+    KPI con la definición aplicada y su cita (exactitud, precisión de abstención, p50 y p95, tasa de errores, tokens por
+    turno, pasos por turno y acuerdo entre variantes), y cinco bloques: latencia (histograma con marcas p50/p95, tabla por
+    modo y por herramienta, con el aviso de cuota), errores y abstenciones (tasa de fallo por herramienta con
+    <code>fallos/usos</code>, tipos de error y línea de tiempo), precisión de abstención (matriz VP/FP/FN/VN), variabilidad y
+    consistencia (por eje y por caso base, con y sin <code>429</code>) y hallazgos priorizados (Streamlit, s.f.).</p>
+
+    <p>La barra lateral filtra por rango de fechas, modo, eje y caso base; los filtros se aplican <b>antes</b> de agregar, y
+    una combinación sin coincidencias declara cuántas trazas quedaron fuera en lugar de mostrar ceros. Las trazas sin
+    <code>escenario_id</code> se excluyen de las vistas de escenario y se informa cuántas fueron. La app no calcula métricas
+    por su cuenta: si el dashboard y este informe discreparan, uno de los dos estaría publicado con números irreproducibles.</p>
+
+    <p><b>Ejecución local.</b> Desde la raíz del repositorio, <code>streamlit run dashboard/app.py</code> abre la app en
+    <code>http://localhost:8501</code>; las figuras de este informe se regeneran con
+    <code>python scripts/generar_figuras.py</code> (backend <code>Agg</code>, salida determinista en
+    <code>informe/figuras/</code>). <b>Despliegue.</b> Streamlit Community Cloud, con <code>dashboard/app.py</code> como
+    <i>main file path</i>, Python 3.11 y el manifiesto de dependencias que la plataforma descubre junto a la app
+    (<code>dashboard/requirements.txt</code>) o, como respaldo, en la raíz. El corpus de <code>data/output/</code> está en
+    <code>.gitignore</code>, así que el enlace público abre en estado «sin datos»: la app explica el vacío y muestra los
+    escenarios versionados, pero no mediciones. Para la defensa se ejecuta en local con el corpus completo y el enlace de la
+    nube se entrega como <b>vista previa vacía</b>; publicar cifras exigiría versionar un corpus saneado en una ruta fijada
+    por <code>RUTA_TRAZAS</code>, que cambia el directorio, no el contenido.</p>
+
+    <figure class="fig-angosta">
+      <img src="figuras/latencia_distribucion.png" alt="Distribución de la latencia del turno con p50 y p95.">
+      <figcaption><b>Figura 3.</b> Distribución de la latencia del turno (n = 91), con p50 20.580 s y p95 61.041 s. La
+      corrida de escenarios estuvo limitada a ~2 solicitudes por minuto: el modo planificado mide el limitador, no al
+      modelo.</figcaption>
+    </figure>
+
+    <div class="figuras">
+      <figure>
+        <img src="figuras/consistencia_por_base.png" alt="Acuerdo por caso base, con y sin errores de turno.">
+        <figcaption><b>Figura 4.</b> Acuerdo por caso base, con y sin errores de turno. V04 es la única base con 50 % de
+        acuerdo real; la diferencia entre barras en V01 y V02 es la huella de los rechazos 429.</figcaption>
+      </figure>
+      <figure>
+        <img src="figuras/tasa_fallos_por_herramienta.png" alt="Tasa de fallo por herramienta con fallos y usos.">
+        <figcaption><b>Figura 5.</b> Tasa de fallo por herramienta (<code>fallos/usos</code>). Las herramientas de consulta
+        documental no fallan; los fallos se concentran en escritura y casos. Un 100 % de una sola llamada no es un
+        patrón.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP3</span><span>pág. 3 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 4 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <h2>5. Recomendaciones de optimización (IE5)</h2>
+    <p>Cada recomendación nace de un hallazgo medido y declara la métrica con la que se verificará.</p>
+    <ol>
+      <li><b>Exigir recuperación antes de responder consultas documentales.</b> Propuesta: que el planificador no cierre un
+      turno documental sin al menos un paso de <code>buscar_documentacion</code>, y que se abstenga en vez de sintetizar sin
+      evidencia. Evidencia: 10 de 21 variantes respondibles no recuperaron ningún documento etiquetado y 9 de ellas no
+      llamaron a ninguna herramienta (hallazgos 1 y 2; severidad 101 y 93); V02 solo recuperó en el control. Verificación:
+      acierto de documentos (hoy 11 de 21, 52.38 %) y cobertura (42.86 %), sin bajar la exactitud de 76.19 %.</li>
+      <li><b>Reformular el guard de dominio.</b> Propuesta: decidir el fuera de alcance por la consulta completa y sus
+      sinónimos, no por la mención de un producto, y no abstenerse cuando la recuperación ya trajo evidencia suficiente.
+      Evidencia: V04-paráfrasis se respondió con <code>FAQ-021</code>, <code>PROC-004</code> y <code>FAQ-010</code> aunque la
+      etiqueta es no respondible; V03-fuera_de_dominio se abstuvo pese a recuperar sus dos documentos etiquetados.
+      V04 es la única base con 50 % de acuerdo; en total, 5 variantes cambian el desenlace de su control (hallazgos 4 y 10).
+      Verificación: acuerdo de V04 y falsas abstenciones (FP = 4).</li>
+      <li><b>Tratar el dato faltante como pregunta, no como abstención.</b> Propuesta: cuando falta un identificador, llamar
+      a <code>pedir_datos</code> y continuar el flujo; reservar la abstención para la falta de evidencia documental.
+      Evidencia: V05-incompleto (<code>b7abf16b…</code>) consultó el caso y buscó documentación, pero terminó absteniéndose;
+      T16 y T21 del dataset esperan <code>pedir_datos</code> (hallazgo 27). Verificación: <code>pedir_datos</code> usada en
+      las variantes incompletas y reducción de FP sin aumentar FN (hoy 6).</li>
+      <li><b>Desacoplar la confirmación de <code>crear_caso</code> y medirla.</b> Propuesta: agregar a la traza una fase de
+      confirmación con marca de tiempo propia, separar la espera humana del cómputo de la herramienta y, con ese dato,
+      decidir si el flujo de escritura se parte en dos pasos. Evidencia: <code>crear_caso</code> tiene p50 13.109 s contra
+      p95 78.734 s (6.01×) en 6 usos y 3 fallos (50 %); el turno reactivo de 82.650 s tuvo 78.734 s (95.26 %) dentro de la
+      herramienta y terminó en «requiere confirmación explícita» (hallazgos 29 y 30). Sin esa fase, optimizar sería
+      adivinar: la traza no permite separar espera de cómputo.</li>
+      <li><b>Validar el plan y caer a reactivo cuando el JSON no sea válido.</b> Propuesta: reintentar la planificación con
+      un esquema más estricto o ejecutar el turno en modo reactivo tras un <code>plan_invalido</code>, en vez de gastar el
+      re-plan. Evidencia: 4 turnos con <code>plan_invalido</code>, 3 con <code>replan_agotado</code>, 5 re-planes en 5 turnos
+      y 2 consultas con 4 pasos frente al umbral de 3.00 (hallazgos 5, 6 y 8). Verificación: turnos con plan válido,
+      re-planes y pasos por consulta (hoy 0.82 de media, p95 3).</li>
+      <li><b>Aumentar la muestra y tratar la cuota como condición de operación.</b> Propuesta: repetir cada escenario al
+      menos tres veces en ventanas sin limitador, separar la latencia de cuota de la latencia del agente en el reporte y usar
+      reintento con espera y cola para la API. Evidencia: 8 <code>RateLimitError</code>, 3 rechazos que exigieron 45 intentos
+      para 42 escenarios y una sola consulta por eje, insuficiente para estimar tasas con intervalo (limitaciones del informe
+      de hallazgos). Sin repeticiones no se puede distinguir una variante inestable de un mal turno.</li>
+    </ol>
+
+    <h2>6. Uso de IA declarado</h2>
+    <p><b>Herramientas y alcance.</b> La declaración canónica del proyecto es <code>whitebox.md</code> («Declaración de uso
+    de inteligencia artificial»), versionada en Git. Para esta entrega se usó Gentle AI sobre Gentle Shell (Pi) con DeepSeek
+    V4.1 Flash (<code>deepseek-v4.1-flash</code>, proveedor <code>opencode-go</code>): el flujo <code>gentle-ai-worker</code>
+    implementó T1–T3 y redactó este informe. <code>whitebox.md</code> incluye además OpenCode, GPT-6 Luna y Space Bunny como
+    herramientas del proyecto. Los modelos del entorno no son los del producto: el agente mide con
+    <code>ministral-8b-latest</code> y <code>mistral-embed</code>.</p>
+
+    <p><b>Cómo se aplicó.</b> La IA apoyó la estructura, la redacción de la descripción técnica, las tablas, los pies de
+    figura y el HTML de impresión, e implementó el script que genera las figuras a partir de la capa de datos del dashboard.
+    El análisis crítico, las recomendaciones y sus justificaciones son del equipo, que definió el alcance, ejecutó la corrida,
+    revisó cada cifra contra su artefacto y validó el texto. Las conclusiones de la §7 y las reflexiones individuales <b>no</b>
+    se redactaron con IA.</p>
+
+    <p><b>Validación y ética.</b> Toda cifra se contrastó con <code>informe/hallazgos_trazabilidad.md</code> y con la salida
+    de <code>scripts/analisis_trazas.py</code>; las figuras se regeneran de forma determinista con
+    <code>scripts/generar_figuras.py</code>. Las referencias se verificaron una por una y ninguna es inventada. El uso se
+    declara conforme a la política de Duoc UC (s.f.) y la cita de herramientas de IA sigue la guía APA (McAdoo, 2023). El
+    equipo revisará el texto final con una herramienta antiplagio antes de la entrega.</p>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP3</span><span>pág. 4 / 5</span></div>
+</section>
+
+<!-- ===================== PÁGINA 5 ===================== -->
+<section class="hoja">
+  <div class="contenido">
+    <h2>7. Conclusiones y reflexiones individuales</h2>
+    <p>Esta sección queda deliberadamente sin texto redactado. La pauta prohíbe el uso de IA para conclusiones y reflexiones
+    individuales; por eso se entregan espacios marcados y preguntas guía, no prosa.</p>
+
+    <div class="reflexion">
+      <div class="titulo">Reflexión personal — Ricardo Saavedra (redactar sin IA)</div>
+      <div class="lineas"></div>
+      <p>[Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]</p>
+    </div>
+
+    <div class="reflexion">
+      <div class="titulo">Reflexión personal — Agustín Fernández (redactar sin IA)</div>
+      <div class="lineas"></div>
+      <p>[Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]</p>
+    </div>
+
+    <div class="reflexion">
+      <div class="titulo">Conclusiones del equipo (redactar sin IA)</div>
+      <p>[Espacio reservado. Redactar en equipo, sin IA, a partir de estas preguntas guía; no son texto para entregar.]</p>
+      <ul>
+        <li>¿Qué cambió en la comprensión del agente al instrumentar el turno con <code>trace_id</code> y analizar 91
+        trazas con definiciones explícitas?</li>
+        <li>¿Qué hallazgo contradijo la intuición del equipo: la exactitud de 76.19 % o las 10 de 21 variantes respondibles
+        sin documentos?</li>
+        <li>¿Cuál de las seis recomendaciones aplicarían primero y con qué métrica comprobarían la mejora?</li>
+        <li>¿Qué límite reconocen: la cuota de 2 rpm, los 42 escenarios con una consulta por eje o que el análisis no evalúa
+        el texto de la respuesta?</li>
+      </ul>
+      <div class="lineas" style="margin-top:1.5mm"></div>
+    </div>
+
+    <h2>Referencias</h2>
+    <div class="refs">
+      <p>Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., &amp; Thorne, A. (Eds.). (2018).
+      <i>The site reliability workbook: Practical ways to implement SRE</i>. O’Reilly Media.
+      https://sre.google/workbook/table-of-contents/</p>
+      <p>Duoc UC. (s.f.). <i>Uso de inteligencia artificial</i>. Bibliotecas Duoc UC.
+      https://bibliotecas.duoc.cl/ia</p>
+      <p>McAdoo, T. (2023, 7 de abril). <i>How to cite ChatGPT</i>. APA Style.
+      https://apastyle.apa.org/blog/how-to-cite-chatgpt</p>
+      <p>OpenTelemetry Authors. (s.f.). <i>Documentation</i>. OpenTelemetry.
+      https://opentelemetry.io/docs/</p>
+      <p>Streamlit. (s.f.). <i>Streamlit documentation</i>. https://docs.streamlit.io/</p>
+    </div>
+  </div>
+  <div class="pie"><span>TecnoApoyo · Informe técnico EP3</span><span>pág. 5 / 5</span></div>
+</section>
+
+</body>
+</html>

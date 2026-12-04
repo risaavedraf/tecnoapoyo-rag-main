@@ -8,8 +8,10 @@ Cuatro decisiones sostienen el contrato:
 
   1. **El formato no lo inventa este módulo.** El `turno` llega armado por el
      llamador (pregunta, respuesta, abstención, pasos, modo, tokens, latencia,
-     error). Aquí no se agregan campos: una traza que miente sobre lo que el
-     agente hizo es peor que una traza incompleta.
+     error). Aquí solo se agrega la identidad de la traza —`trace_id` uuid4 por
+     turno y `timestamp` cuando falta— y jamás se renombra ni se reescribe lo
+     medido: una traza que miente sobre lo que el agente hizo es peor que una
+     traza incompleta.
   2. **Una traza perdida no puede tumbar una respuesta.** `escribir_traza`
      devuelve `None` ante cualquier fallo (directorio no escribible, disco
      lleno, valor no serializable) en vez de propagar la excepción al bucle del
@@ -34,9 +36,16 @@ Un archivo por día (`trazas_YYYY-MM-DD.jsonl`) mantiene las escrituras en modo
 append y acota el daño de un archivo ilegible; el nombre ordena
 cronológicamente, que es lo que usa `leer_trazas` para devolver las últimas
 trazas en orden de lectura natural.
+
+Cada traza lleva un `trace_id` (uuid4) que identifica el turno y viaja también
+a cada paso registrado que no traiga identidad propia, de modo que una latencia
+o un fallo de herramienta se atribuye a la consulta que lo produjo.
+`escribir_traza` completa la identidad si falta y nunca reescribe lo medido.
 """
+
 import json
 import time
+import uuid
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -61,12 +70,14 @@ CLAVES_SENSIBLES = ("api_key", "apikey", "token_secret", "password", "secret")
 # `authorization`, un `bearer`, un `access_token` y el propio `token` no
 # contienen ninguna marca de arriba y viajaban enteros a la traza. Se comparan
 # por nombre completo porque `token` como subcadena redactaría `tokens_total`.
-CLAVES_SENSIBLES_EXACTAS = frozenset({
-    "token",
-    "access_token",
-    "bearer",
-    "authorization",
-})
+CLAVES_SENSIBLES_EXACTAS = frozenset(
+    {
+        "token",
+        "access_token",
+        "bearer",
+        "authorization",
+    }
+)
 
 # Contadores de tokens del turno. Son métricas, no credenciales: se eximen por
 # nombre antes de aplicar las marcas, de modo que `tokens` y `tokens_total`
@@ -95,6 +106,7 @@ def duracion_desde(inicio: float) -> float:
     publica un 0.0.
     """
     return round(time.perf_counter() - inicio, 6)
+
 
 # Tope de anidamiento al sanear. Un diccionario autorreferente no puede colgar
 # la escritura ni reventar con RecursionError: más allá del tope el valor se
@@ -161,12 +173,69 @@ def _archivo_del_dia(carpeta: Path) -> Path:
     return carpeta / f"{PREFIJO_TRAZA}{date.today().isoformat()}{SUFIJO_TRAZA}"
 
 
+def _trace_id_de(registro: dict) -> str:
+    """`trace_id` del turno: el que declara el llamador o un uuid4 nuevo.
+
+    El identificador del llamador se respeta —permite correlacionar el turno
+    con la consola o con otra traza del mismo turno— y solo se genera cuando
+    falta o no es un texto con contenido.
+    """
+    existente = registro.get("trace_id")
+    if isinstance(existente, str) and existente.strip():
+        return existente.strip()
+    return str(uuid.uuid4())
+
+
+def _paso_con_trace_id(paso: Any, trace_id: str) -> Any:
+    """Copia del paso atribuida al turno, sin pisar una identidad que ya trae.
+
+    Si el paso ya declara un `trace_id` con contenido se conserva: reescribirlo
+    lo deja sin forma de unirse a la traza de origen. Solo se rellena el que no
+    la trae.
+    """
+    if not isinstance(paso, dict):
+        return paso
+    existente = paso.get("trace_id")
+    if isinstance(existente, str) and existente.strip():
+        return dict(paso)
+    return {**paso, "trace_id": trace_id}
+
+
+def _con_trace_id(turno: dict) -> dict:
+    """Copia del turno con identidad y con los pasos atribuidos al turno.
+
+    Devuelve estructuras nuevas: el `turno` del llamador no se muta, porque
+    quien lo armó puede seguir usándolo. El `timestamp` solo se agrega cuando
+    la clave no existe: un valor del llamador —aunque sea una cadena vacía— se
+    conserva tal cual, que es la regla aditiva de siempre.
+    """
+    registro = dict(turno)
+    trace_id = _trace_id_de(registro)
+    registro["trace_id"] = trace_id
+    if "timestamp" not in registro:
+        registro["timestamp"] = datetime.now().isoformat(timespec="seconds")
+    # Los pasos viajan en `pasos` o en `herramientas`: en las dos formas cada
+    # registro se atribuye al turno, incluido el paso de una tool con error.
+    # Un paso que ya trae su propio `trace_id` lo conserva.
+    for clave in CLAVES_PASOS:
+        pasos = registro.get(clave)
+        if isinstance(pasos, list):
+            registro[clave] = [_paso_con_trace_id(paso, trace_id) for paso in pasos]
+    return registro
+
+
 def escribir_traza(turno: dict, ruta: Path | None = None) -> Path | None:
     """Agrega una traza al archivo del día y devuelve la ruta escrita.
 
     `ruta` es el directorio de trazas (no el archivo). Se crea si falta y la
     línea se agrega al final, de modo que dos procesos que escriben el mismo
     día no se pisan: cada línea JSON es independiente.
+
+    Antes de serializar se completa la identidad del turno (`trace_id` uuid4 si
+    falta, `timestamp` si la clave no existe) y se atribuye ese `trace_id` a
+    cada paso que no traiga el suyo: el de un paso que ya lo declara se
+    conserva. La copia es nueva: el `turno` del llamador no se muta. Un
+    `timestamp` que el llamador haya puesto, incluso vacío, no se pisa.
 
     Nunca lanza: ante cualquier fallo —directorio imposible de crear, permisos,
     valor no serializable— devuelve `None`. Perder una traza es aceptable;
@@ -178,7 +247,9 @@ def escribir_traza(turno: dict, ruta: Path | None = None) -> Path | None:
         carpeta.mkdir(parents=True, exist_ok=True)
         # `default=str` cubre latencias o dataclasses que no son JSON nativo;
         # sin él, un valor exótico perdería la traza completa.
-        linea = json.dumps(_sanear(turno), ensure_ascii=False, default=str)
+        linea = json.dumps(
+            _sanear(_con_trace_id(turno)), ensure_ascii=False, default=str
+        )
         with archivo.open("a", encoding="utf-8") as manejador:
             manejador.write(linea + "\n")
         return archivo
@@ -241,6 +312,17 @@ def leer_trazas(limite: int = 10, ruta: Path | None = None) -> list[dict]:
     return trazas[-tope:]
 
 
+def leer_todas_las_trazas(ruta: Path | None = None) -> list[dict]:
+    """Todas las trazas del directorio, en orden cronológico de archivo.
+
+    Es la lectura que necesitan los agregados (métricas y `/stats`): a
+    diferencia de `leer_trazas`, no hay tope que cambie el denominador en
+    silencio cuando el directorio crece. `ruta` es el directorio de trazas; un
+    directorio inexistente devuelve `[]`.
+    """
+    return _leer_todas(_carpeta(ruta))
+
+
 def _pasos_de(traza: dict) -> list:
     """Lista de pasos de una traza, venga como `pasos` o como `herramientas`."""
     for clave in CLAVES_PASOS:
@@ -286,14 +368,16 @@ def _tiene_error(traza: dict) -> bool:
     )
 
 
-def resumen_stats(ruta: Path | None = None) -> dict:
-    """Agregados de todas las trazas del directorio (sin red, solo lectura).
+def resumen_de_trazas(trazas: list[dict]) -> dict:
+    """Agregados del resumen de `/stats` sobre trazas ya leídas.
 
-    Lee el directorio completo, no las últimas `leer_trazas` trazas: un
-    resumen acotado a 10 filas cambiaría en silencio el significado de
-    `consultas` en cuanto el directorio creciera.
+    Es la mitad pura de `resumen_stats`: recibe la lista de trazas que el
+    llamador ya tiene en la mano y no vuelve a leer el disco. `/stats` arma
+    todas sus cifras de una sola foto: con dos lecturas, un fallo agregado en
+    medio entraría en las tasas pero no en la tabla de usos, y la fila diría un
+    uso, un fallo y una tasa de 0,5.
 
-    Claves devueltas, todas derivadas de lo leído:
+    Claves devueltas, todas derivadas de la lista:
 
       - `consultas`: cantidad de trazas (una por turno).
       - `abstenciones`: trazas con `abstencion` verdadero.
@@ -307,7 +391,7 @@ def resumen_stats(ruta: Path | None = None) -> dict:
         numérico aporta 0 en vez de romper la suma.
       - `error`: trazas con error en el turno o en algún paso.
     """
-    trazas = _leer_todas(_carpeta(ruta))
+    trazas = list(trazas or [])
     por_herramienta: dict[str, int] = {}
     por_modo: dict[str, int] = {}
     stats = {
@@ -340,7 +424,19 @@ def resumen_stats(ruta: Path | None = None) -> dict:
     return stats
 
 
+def resumen_stats(ruta: Path | None = None) -> dict:
+    """Agregados de todas las trazas del directorio (sin red, solo lectura).
+
+    Lee el directorio completo, no las últimas `leer_trazas` trazas: un
+    resumen acotado a 10 filas cambiaría en silencio el significado de
+    `consultas` en cuanto el directorio creciera. Las claves devueltas son las
+    de `resumen_de_trazas`.
+    """
+    return resumen_de_trazas(_leer_todas(_carpeta(ruta)))
+
+
 # --- Extracción para la consola y armado de la traza ---------------------
+
 
 def _campo(objeto: Any, nombre: str, defecto: Any = None) -> Any:
     """Lee un campo de un dataclass o de un dict sin exigir una sola forma."""
@@ -397,35 +493,48 @@ def fuentes_de(pasos: Any) -> list[dict[str, Any]]:
                 anterior.get("score", 0)
             ):
                 mejores[document_id] = fragmento
-    return sorted(mejores.values(),
-                  key=lambda fuente: float(fuente.get("score", 0)), reverse=True)
+    return sorted(
+        mejores.values(), key=lambda fuente: float(fuente.get("score", 0)), reverse=True
+    )
 
 
-def traza_de_turno(respuesta: Any, modo: str = "",
-                   estrategia_memoria: str = "",
-                   hechos_inyectados: int = 0) -> dict[str, Any]:
+def traza_de_turno(
+    respuesta: Any,
+    modo: str = "",
+    estrategia_memoria: str = "",
+    hechos_inyectados: int = 0,
+    trace_id: str = "",
+    modelo: str = "",
+) -> dict[str, Any]:
     """Arma el turno que se persiste a partir de una respuesta del agente.
 
     No calcula métricas nuevas: reubica lo que el agente ya midió (pasos,
     tokens, latencia, abstención) y añade el contexto de ejecución que solo la
-    consola conoce (modo y estrategia de memoria). Un paso sin duración medida
-    se escribe como `null`, nunca como 0.0.
+    consola conoce (modo, modelo y estrategia de memoria). El `trace_id`
+    (uuid4, salvo el que pase el llamador) identifica el turno y viaja a cada
+    paso. Un paso sin duración medida se escribe como `null`, nunca como 0.0.
     """
+    identificador = str(trace_id or "").strip() or str(uuid.uuid4())
     pasos = []
     for paso in _campo(respuesta, "pasos", []) or []:
-        pasos.append({
-            "herramienta": str(_campo(paso, "herramienta", "")),
-            "argumentos": _campo(paso, "argumentos", {}) or {},
-            "ok": bool(_campo(paso, "ok", False)),
-            "error": _campo(paso, "error"),
-            "duracion_seg": _duracion_de(paso),
-        })
+        pasos.append(
+            {
+                "trace_id": identificador,
+                "herramienta": str(_campo(paso, "herramienta", "")),
+                "argumentos": _campo(paso, "argumentos", {}) or {},
+                "ok": bool(_campo(paso, "ok", False)),
+                "error": _campo(paso, "error"),
+                "duracion_seg": _duracion_de(paso),
+            }
+        )
     plan = _campo(respuesta, "plan")
     if hasattr(plan, "model_dump"):
         plan = plan.model_dump()
     return {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "trace_id": identificador,
         "modo": modo,
+        "modelo": modelo,
         "pregunta": _campo(respuesta, "pregunta", ""),
         "respuesta": _campo(respuesta, "respuesta", ""),
         "plan": plan,
