@@ -258,6 +258,35 @@ def test_el_corte_de_la_asignacion_no_desarma_la_clave_sensible():
     assert redactar("token: https://api.example/x?k=1", None) == "token: [credencial]"
 
 
+# La revisión final encontró la cara opuesta: el endurecimiento de `Digest` se
+# aplicó a cualquier esquema y a cualquier clave. El nombre de herramienta es un
+# campo que sí se publica, así que el caso se comprueba en las dos salidas.
+MARCA = analisis_trazas.MARCA_CREDENCIAL
+SOBRE_REDACCION = [
+    pytest.param(
+        "Authorization: Bearer abc, status=denied", "abc", "status=denied", id="R1-001"
+    ),
+    pytest.param(
+        "Authorization: Bearer abc123, status=ok", "abc123", "status=ok", id="R3-001"
+    ),
+    pytest.param("response_status=403", MARCA, "403", id="R1-002"),
+    pytest.param(
+        "security=enabled response_time=42", MARCA, "response_time=42", id="R3-002"
+    ),
+]
+
+
+@pytest.mark.parametrize(("nombre", "ausente", "presente"), SOBRE_REDACCION)
+def test_la_redaccion_no_sale_del_encabezado_digest(nombre, ausente, presente):
+    """Redactar el payload no puede borrar los campos vecinos de la traza."""
+    pasos = [{"nombre": nombre, "duracion_seg": 2.0}]
+    r = analizar([traza(trace_id="t-sin-digest", latencia_seg=5.0, pasos=pasos)])
+    salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+    redactado = analisis_trazas.redactar_texto(nombre, None)
+    assert presente in redactado and ausente not in redactado
+    assert all(presente in salida and ausente not in salida for salida in salidas)
+
+
 def test_escribir_salida_con_unicode_malformado(tmp_path):
     """Un surrogate suelto en un campo publicado no rompe la escritura (R3-004)."""
     pasos = [{"nombre": "consulta\ud800r", "duracion_seg": 2.0}]

@@ -47,10 +47,11 @@ Cinco decisiones sostienen el contrato:
          patrón de pares, con cualquier etiqueta delante: se conserva el
          esquema y el payload desaparece **hasta el final del segmento**, con
          relleno base64 simple o doble y con campos después (`… status=ok`).
-         Sobre-redactar ese tramo es deliberado: no se sabe dónde termina. Un
-         encabezado `Digest` trae parámetros comillados en vez de un payload
-         (`response="…"` es el hash de la contraseña), así que ese esquema se
-         sobre-redacta entero;
+         Sobre-redactar ese tramo es deliberado: no se sabe dónde termina, pero
+         solo dentro del segmento —la coma y la comilla son límites—, así que
+         `Bearer abc, status=denied` conserva el `status` ajeno. Un `Digest` trae
+         parámetros comillados (`response="…"` es el hash de la contraseña): ese
+         esquema, y solo él, se sobre-redacta entero, también sin etiqueta;
        - **todo par clave-valor del texto**, con la clave comillada o no, `:` o
          `=` como separador y el valor comillado o de hasta tres palabras. No hay
          dos ramas que se excluyan: encabezado y JSON embebido comparten el
@@ -262,21 +263,36 @@ CLAVE_AUTORIZACION = (
 )
 ESQUEMA_AUTORIZACION = r"[A-Za-z][\w+\-]*"
 # `Digest` no trae payload sino parámetros comillados (`response="…"`), y con
-# la palabra acotada el corte caía justo antes del hash: acá la palabra es
-# cualquier tramo sin espacios.
+# la palabra acotada el corte caía justo antes del hash: esa rama —y solo esa—
+# toma tramos sin espacios; la general corta en la coma para no tragarse vecinos.
 PALABRA_PAYLOAD_AUTORIZACION = r"[^\s]+"
 ESQUEMA_DIGEST = re.compile(r"(?i)digest")
 PATRON_AUTORIZACION = re.compile(
     r"(?i)(?P<clave>"
     + CLAVE_AUTORIZACION
-    + r")(?P<valor>"
-    + VALOR_COMILLADO
-    + r"|"
+    + r")(?P<valor>digest\s+"
     + PALABRA_PAYLOAD_AUTORIZACION
     + r"(?:\s+"
     + PALABRA_PAYLOAD_AUTORIZACION
+    + r")*|"
+    + VALOR_COMILLADO
+    + r"|"
+    + PALABRA_VALOR
+    + r"(?:\s+"
+    + PALABRA_VALOR
     + r")*)"
 )
+
+# Parámetros de un encabezado `Digest`: `response` es el hash de la contraseña y
+# `nonce`/`uri` acompañan el mismo intercambio. Se redactan solo dentro del
+# encabezado: fuera de él `response_status` y `response_time` son telemetría.
+PATRON_PARAMETRO_DIGEST = re.compile(
+    r"(?i)(?P<clave>[\"']?[\w.\-]*(?:nonce|response|uri)[\w.\-]*[\"']?)"
+    r"(?P<sep>\s*[:=]\s*)(?P<valor>" + VALOR_COMILLADO + r"|[^\s,]+)"
+)
+# El encabezado se reconoce por su forma —el esquema seguido de un parámetro—:
+# «el digest de response_time» no es un encabezado.
+PATRON_ENCABEZADO_DIGEST = re.compile(r"(?i)\bdigest\s+[\w.\-]+\s*[:=][^\r\n]*")
 
 # Redacción por nombre de clave. Son las mismas marcas que aplica
 # `src.observabilidad` al escribir: se repiten al leer porque una traza vieja
@@ -289,11 +305,6 @@ MARCAS_CLAVE_SENSIBLE = (
     "password",
     "secret",
     "authorization",
-    # Parámetros de `Digest`, que puede venir sin etiqueta: `response` es el
-    # hash de la contraseña. Como subcadena cubren `digest_response` y `cnonce`.
-    "response",
-    "nonce",
-    "uri",
 )
 CLAVES_SENSIBLES_EXACTAS = frozenset(
     {"token", "access_token", "bearer", "authorization"}
@@ -448,6 +459,21 @@ def _enmascarar_autorizacion(encontrado: re.Match) -> str:
     return f"{encontrado.group('clave')}{comilla}{reemplazo}{comilla}"
 
 
+def _enmascarar_parametro_digest(encontrado: re.Match) -> str:
+    """Redacta el valor de un parámetro sensible de un encabezado `Digest`."""
+    valor = encontrado.group("valor")
+    comilla = valor[0] if valor[:1] in "\"'" else ""
+    clave, sep = encontrado.group("clave"), encontrado.group("sep")
+    return f"{clave}{sep}{comilla}{MARCA_CREDENCIAL}{comilla}"
+
+
+def _enmascarar_digest(encontrado: re.Match) -> str:
+    """Aplica la redacción de parámetros al tramo de un encabezado `Digest`."""
+    return PATRON_PARAMETRO_DIGEST.sub(
+        _enmascarar_parametro_digest, encontrado.group(0)
+    )
+
+
 def _es_clave_de_autorizacion(nombre: str) -> bool:
     """True si la clave es un encabezado de autorización (o una variante)."""
     return "authorization" in nombre.strip().lower()
@@ -599,9 +625,10 @@ def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
     (`Authorization: Basic …`), JSON embebido (`"authorization": "Basic …"`) o
     suelto (`token=…`)—, `Bearer <token>`, claves `sk-...` y blobs opacos de 40
     caracteres o más con letras y dígitos → `[credencial]`. En un encabezado de
-    autorización se conserva el esquema y se redacta el payload completo, con
-    etiqueta delante, relleno base64 o campos después; en el resto de las
-    claves sensibles se redacta el valor entero. Los identificadores
+    autorización se conserva el esquema y se redacta el payload —con etiqueta
+    delante y relleno base64, hasta el final del segmento; solo en `Digest` se
+    sobre-redacta el segmento entero y se tapan sus parámetros sin etiqueta—; en
+    el resto de las claves sensibles se redacta el valor entero. Los identificadores
     estructurados (uuid, ISO, id de documento, slug de escenario) no se tocan,
     salvo que traigan un prefijo de credencial conocido. El resto se recorta a `largo` caracteres con puntos
     suspensivos y los espacios repetidos se colapsan para que el valor quepa en
@@ -611,6 +638,7 @@ def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
     # `valor or ""` convertiría el 0 de una tabla en una celda vacía.
     limpio = " ".join(str("" if valor is None else valor).split())
     limpio = PATRON_AUTORIZACION.sub(_enmascarar_autorizacion, limpio)
+    limpio = PATRON_ENCABEZADO_DIGEST.sub(_enmascarar_digest, limpio)
     limpio = PATRON_CLAVE_VALOR.sub(_redactar_par_clave, limpio)
     limpio = PATRON_BEARER.sub(MARCA_CREDENCIAL, limpio)
     limpio = PATRON_CLAVE_SK.sub(MARCA_CREDENCIAL, limpio)
