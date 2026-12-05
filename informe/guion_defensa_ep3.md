@@ -40,7 +40,7 @@
 | 05:05 | 05:55 | 8 | **[Ricardo]** | IE9: errores, herramientas y recursos | 20/91 (21.98 %) · 8/4/3 · 78.734 s (95.26 %) · 369 054 tok |
 | 05:55 | 06:40 | 9 | **[Agustín]** | IE7: recomendaciones 1–3 | R1·R2·R3 con su métrica de verificación |
 | 06:40 | 07:25 | 10 | **[Agustín]** | IE7: recomendaciones 4–6 y sostenibilidad | 6.01× · 5 re-planes · 195 059 tok / 45 turnos / tope 60 |
-| 07:25 | 08:10 | 11 | **[Ricardo]** | Dashboard y reproducibilidad | una definición por métrica · vista previa vacía · 1158 tests |
+| 07:25 | 08:10 | 11 | **[Ricardo]** | Dashboard y reproducibilidad | una definición por métrica · vista previa vacía · 1202 tests |
 | 08:10 | 08:50 | 12 | **[Ricardo]** | IE8: privacidad y datos | `data/output/` fuera de Git · `[correo]` · `[credencial]` · best-effort |
 | 08:50 | 09:35 | 13 | **[Agustín]** | IE8: normativa y uso de IA | RGPD 5.1.c/25/32 · AI Act art. 50 · Ley 21.719 · Duoc/APA |
 | 09:35 | 10:00 | 14 | **[Ricardo] 10 s + [Agustín] 15 s** | Mapa IE6–IE9 y preguntas | slides 5–6, 9–10, 12–13, 4/7/8/11 |
@@ -183,9 +183,9 @@ No decir: que escalar exige reescribir el agente; exige más muestra y disciplin
 > aplican antes de agregar, un filtro sin coincidencias declara cuántas trazas quedaron fuera en vez de mostrar
 > ceros, y las trazas sin `escenario_id` se excluyen informando cuántas son. Y una decisión que defendemos:
 > `data/output/` está en `.gitignore`, así que el enlace público abre en vista previa vacía; la defensa se hace en
-> local con el corpus completo. Reproducir todo son cuatro comandos y 1158 pruebas en verde.
+> local con el corpus completo. Reproducir todo son cuatro comandos y 1202 pruebas en verde.
 
-Datos obligatorios: una definición por métrica · filtros antes de agregar · vista previa vacía · 4 comandos · 1158 passed / 1 skipped.
+Datos obligatorios: una definición por métrica · filtros antes de agregar · vista previa vacía · 4 comandos · 1202 passed / 1 skipped.
 No decir: que el enlace público muestra las cifras; no las muestra, y está declarado.
 
 ### Slide 12 · IE8: privacidad — [Ricardo] · 08:10–08:50
@@ -340,7 +340,7 @@ escenarios sin red ni tokens; `python scripts/ejecutar_escenarios.py --solicitud
 —esto sí requiere credencial y consume tokens—; `python scripts/analisis_trazas.py` publica el análisis y es
 **determinista**: dos ejecuciones sobre el mismo directorio producen el mismo Markdown y el mismo JSON;
 `python scripts/generar_figuras.py` regenera las seis figuras; `streamlit run dashboard/app.py` levanta el dashboard sin
-claves ni índice. La suite completa da **1158 passed, 1 skipped** y los 222 tests enfocados de la EP3 pasan aparte
+claves ni índice. La suite completa da **1202 passed, 1 skipped** y los 223 tests enfocados de la EP3 pasan aparte
 (`informe/evidencia_pruebas.md`). Aclaración honesta: las trazas crudas no se versionan por privacidad, así que un
 evaluador reproduce las cifras desde `hallazgos_trazabilidad.md` y las figuras; para reproducir la corrida completa hay
 que ejecutar los 42 escenarios. (Evidencia: `hallazgos_trazabilidad.md` §5; `dashboard/README.md` §2–3.)
@@ -370,7 +370,7 @@ que ejecutar los 42 escenarios. (Evidencia: `hallazgos_trazabilidad.md` §5; `da
 | Recursos | 369 054 tokens; 4 055.54 por turno; máx 7 594; 0.82 pasos | hallazgos §2.5 |
 | Costo de la corrida | 195 059 tokens en 45 turnos (4 334.6 por turno) | hallazgos §2.5 |
 | Hallazgos | 30; top: 101 y 93 (flujo sin recuperación) | hallazgos §3 |
-| Pruebas | 1158 passed, 1 skipped | evidencia_pruebas.md |
+| Pruebas | 1202 passed, 1 skipped | evidencia_pruebas.md |
 
 ---
 
