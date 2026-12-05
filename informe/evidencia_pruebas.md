@@ -6,12 +6,12 @@ Registro de la corrida de pruebas y de los artefactos de evaluación que citan
 
 ## Corrida de pruebas
 
-- **Fecha:** 2026-12-04.
+- **Fecha:** 2026-12-05.
 - **Comando:** `python -m pytest -q`, ejecutado desde la raíz del repositorio.
 - **Resultado (línea final, verbatim):**
 
 ```text
-1158 passed, 1 skipped in 43.70s
+1202 passed, 1 skipped in 52.80s
 ```
 
 - **Único test omitido:**
@@ -33,8 +33,9 @@ sintéticas en `tmp_path`.
 
 Cortes de la rama `ep3-observabilidad`, misma suite: EP2 cerró con `929 passed,
 1 skipped` (2026-11-14, ver «Corrida previa de la EP2»), T1 con `954 passed,
-1 skipped`, T2 con `1120 passed, 1 skipped` y T3/T5 con
-`1158 passed, 1 skipped`. La línea de arriba es la corrida vigente.
+1 skipped` y T2 con `1120 passed, 1 skipped`. La línea de arriba es la corrida
+vigente: la suite completa después de los cortes T3/T5 y de los arreglos del
+módulo de trazas, que la ampliaron.
 
 ## Suites agregadas en la EP3
 
@@ -42,12 +43,13 @@ Cortes de la rama `ep3-observabilidad`, misma suite: EP2 cerró con `929 passed,
 |---|---|---:|
 | `tests/test_metricas.py` | Percentiles, tasas de error y abstención, recursos, consistencia y el agregado `resumen`. | 16 |
 | `tests/test_agente_observabilidad.py` | `trace_id` por turno propagado a los pasos y lectura de la traza con las métricas, de punta a punta y sin red. | 2 |
-| `tests/test_analisis_trazas.py` | Escenarios etiquetados, cohorte por `escenario_id`, precisión, patrones, hallazgos, redacción y determinismo del análisis. | 126 |
+| `tests/test_analisis_trazas.py` | Escenarios etiquetados, cohorte por `escenario_id`, precisión, patrones, hallazgos, redacción y determinismo del análisis. | 127 |
+| `tests/test_analisis_trazas_regresion.py` | Regresión de los hallazgos congelados de la revisión de T2b: redacción idempotente, citas sin el texto de la pregunta y `trace_id` inválido publicado como digest. | 41 |
 | `tests/test_escenarios_variabilidad.py` | Validación del archivo de escenarios (42 = 6 × 7), reanudación del runner y parada por cuota. | 40 |
 | `tests/test_dashboard_datos.py` | Capa de datos del dashboard: filtros, KPIs, matriz VP/FP/FN/VN, series y tablas. | 30 |
 | `tests/test_generar_figuras.py` | Generador de figuras: nombres estables, PNG no vacíos y salida «sin datos». | 8 |
 
-Comando y resultado observados (las seis suites juntas):
+Comando y resultado observados (las seis suites del comando, juntas; la de regresión va en la corrida completa):
 
 ```bash
 python -m pytest tests/test_metricas.py tests/test_agente_observabilidad.py \
@@ -56,7 +58,7 @@ python -m pytest tests/test_metricas.py tests/test_agente_observabilidad.py \
 ```
 
 ```text
-222 passed in 4.70s
+223 passed in 4.91s
 ```
 
 ## Resultados observados de los comandos de la EP3
@@ -71,7 +73,7 @@ repositorio sobre el corpus de trazas del entorno local
 | `PYTHONIOENCODING=utf-8 python scripts/analisis_trazas.py` | Código 0. Informe Markdown de 180 líneas: 91 trazas, 42 escenarios cubiertos, matriz 8/4/6/24 y 30 hallazgos priorizados. |
 | `PYTHONIOENCODING=utf-8 python scripts/analisis_trazas.py --salida <directorio>` | Código 0. Escribe `analisis_trazas.json` (45.633 bytes) y `analisis_trazas.md` (20.220 bytes). |
 | `python scripts/generar_figuras.py` | Código 0. Escribe las seis figuras en `informe/figuras/`: `latencia_distribucion.png` (59.884 bytes), `latencia_por_herramienta.png` (94.393), `tasa_fallos_por_herramienta.png` (86.824), `matriz_abstencion.png` (63.627), `consistencia_por_base.png` (75.226) y `hallazgos_top10.png` (100.320). |
-| `python -m pytest -q` | `1158 passed, 1 skipped in 43.70s`. |
+| `python -m pytest -q` | `1202 passed, 1 skipped in 52.80s`. |
 
 Encabezado del análisis que sostiene el 42/42 (verbatim de la corrida):
 

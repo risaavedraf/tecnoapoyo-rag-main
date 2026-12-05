@@ -258,6 +258,84 @@ def test_el_corte_de_la_asignacion_no_desarma_la_clave_sensible():
     assert redactar("token: https://api.example/x?k=1", None) == "token: [credencial]"
 
 
+# La revisión final encontró la cara opuesta: el endurecimiento de `Digest` se
+# aplicó a cualquier esquema y a cualquier clave. El nombre de herramienta es un
+# campo que sí se publica, así que el caso se comprueba en las dos salidas.
+MARCA = analisis_trazas.MARCA_CREDENCIAL
+SOBRE_REDACCION = [
+    pytest.param(
+        "Authorization: Bearer abc, status=denied", "abc", "status=denied", id="R1-001"
+    ),
+    pytest.param(
+        "Authorization: Bearer abc123, status=ok", "abc123", "status=ok", id="R3-001"
+    ),
+    pytest.param("response_status=403", MARCA, "403", id="R1-002"),
+    pytest.param(
+        "security=enabled response_time=42", MARCA, "response_time=42", id="R3-002"
+    ),
+]
+
+
+@pytest.mark.parametrize(("nombre", "ausente", "presente"), SOBRE_REDACCION)
+def test_la_redaccion_no_sale_del_encabezado_digest(nombre, ausente, presente):
+    """Redactar el payload no puede borrar los campos vecinos de la traza."""
+    pasos = [{"nombre": nombre, "duracion_seg": 2.0}]
+    r = analizar([traza(trace_id="t-sin-digest", latencia_seg=5.0, pasos=pasos)])
+    salidas = [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+    redactado = analisis_trazas.redactar_texto(nombre, None)
+    assert presente in redactado and ausente not in redactado
+    assert all(presente in salida and ausente not in salida for salida in salidas)
+
+
+# El endurecimiento de `Digest` de la ronda anterior dejó tres defectos: un
+# nombre de parámetro fuera de la lista blanca publicaba el hash, el escaneo
+# arrancaba dentro de un valor comillado ajeno y el tramo se comía el registro
+# siguiente. Los tres se comprueban en las dos salidas y en la redacción de
+# ingreso: el nombre de herramienta es un campo que sí se publica.
+HASH_DIGEST = "0123456789abcdef0123456789abcdef"
+
+
+def salidas_del_nombre(nombre: str) -> list[str]:
+    """Markdown y JSON del informe con ese nombre de herramienta."""
+    pasos = [{"nombre": nombre, "duracion_seg": 2.0}]
+    r = analizar([traza(trace_id="t-sin-digest", latencia_seg=5.0, pasos=pasos)])
+    return [analisis_trazas.markdown(r), json.dumps(r, ensure_ascii=False)]
+
+
+def test_un_parametro_de_digest_con_nombre_nuevo_no_deja_el_hash_a_la_vista():
+    """`x+ext` es un nombre válido y el hash que viene detrás se redacta igual."""
+    nombre = f'Digest x+ext="ok", response="{HASH_DIGEST}"'
+    redactado = analisis_trazas.redactar_texto(nombre, None)
+    salidas = salidas_del_nombre(nombre)
+    assert HASH_DIGEST not in redactado
+    assert MARCA in redactado
+    assert all(HASH_DIGEST not in salida for salida in salidas)
+
+
+def test_el_escaneo_de_digest_no_arranca_dentro_de_un_valor_comillado():
+    """El detalle comillado conserva su valor y su comilla de cierre."""
+    nombre = 'detail="computed digest response_status=403"'
+    salidas = salidas_del_nombre(nombre)
+    assert analisis_trazas.redactar_texto(nombre, None) == nombre
+    assert all("response_status=403" in salida for salida in salidas)
+    # Un fragmento con credencial adentro del detalle se redacta, pero la
+    # comilla que cierra el valor sigue ahí: la pasada de pares necesita verla.
+    con_credencial = 'detail="computed digest response=abc123"'
+    assert analisis_trazas.redactar_texto(con_credencial, None) == (
+        'detail="computed digest response=[credencial]"'
+    )
+
+
+def test_el_tramo_del_encabezado_digest_no_se_come_el_registro_siguiente():
+    """El hash se redacta y el campo del registro que viene después se publica."""
+    nombre = f'Digest response="{HASH_DIGEST}" response_status=403'
+    redactado = analisis_trazas.redactar_texto(nombre, None)
+    salidas = salidas_del_nombre(nombre)
+    assert HASH_DIGEST not in redactado and "response_status=403" in redactado
+    assert all(HASH_DIGEST not in salida for salida in salidas)
+    assert all("response_status=403" in salida for salida in salidas)
+
+
 def test_escribir_salida_con_unicode_malformado(tmp_path):
     """Un surrogate suelto en un campo publicado no rompe la escritura (R3-004)."""
     pasos = [{"nombre": "consulta\ud800r", "duracion_seg": 2.0}]

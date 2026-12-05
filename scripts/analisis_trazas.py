@@ -47,10 +47,18 @@ Cinco decisiones sostienen el contrato:
          patrón de pares, con cualquier etiqueta delante: se conserva el
          esquema y el payload desaparece **hasta el final del segmento**, con
          relleno base64 simple o doble y con campos después (`… status=ok`).
-         Sobre-redactar ese tramo es deliberado: no se sabe dónde termina. Un
-         encabezado `Digest` trae parámetros comillados en vez de un payload
-         (`response="…"` es el hash de la contraseña), así que ese esquema se
-         sobre-redacta entero;
+         Sobre-redactar ese tramo es deliberado: no se sabe dónde termina, pero
+         solo dentro del segmento —la coma y la comilla son límites—, así que
+         `Bearer abc, status=denied` conserva el `status` ajeno. Un `Digest` trae
+         parámetros comillados (`response="…"` es el hash de la contraseña): ese
+         esquema, y solo él, se sobre-redacta entero, también sin etiqueta. El
+         tramo del encabezado se reconoce por su forma y termina con su último
+         parámetro, así que se redacta todo valor de adentro —sin mirar el
+         nombre, porque `x+ext="…"` también es un nombre válido— y el campo del
+         registro siguiente (`response_status=403`) se conserva. Un encabezado
+         que quedó dentro de un valor comillado ajeno no se toca: ahí decide la
+         pasada de pares, salvo que el tramo traiga un parámetro de credencial
+         (`response`, `nonce`, `uri`), que no tiene otra defensa;
        - **todo par clave-valor del texto**, con la clave comillada o no, `:` o
          `=` como separador y el valor comillado o de hasta tres palabras. No hay
          dos ramas que se excluyan: encabezado y JSON embebido comparten el
@@ -262,21 +270,79 @@ CLAVE_AUTORIZACION = (
 )
 ESQUEMA_AUTORIZACION = r"[A-Za-z][\w+\-]*"
 # `Digest` no trae payload sino parámetros comillados (`response="…"`), y con
-# la palabra acotada el corte caía justo antes del hash: acá la palabra es
-# cualquier tramo sin espacios.
+# la palabra acotada el corte caía justo antes del hash: esa rama —y solo esa—
+# toma tramos sin espacios; la general corta en la coma para no tragarse vecinos.
 PALABRA_PAYLOAD_AUTORIZACION = r"[^\s]+"
 ESQUEMA_DIGEST = re.compile(r"(?i)digest")
 PATRON_AUTORIZACION = re.compile(
     r"(?i)(?P<clave>"
     + CLAVE_AUTORIZACION
-    + r")(?P<valor>"
-    + VALOR_COMILLADO
-    + r"|"
+    + r")(?P<valor>digest\s+"
     + PALABRA_PAYLOAD_AUTORIZACION
     + r"(?:\s+"
     + PALABRA_PAYLOAD_AUTORIZACION
+    + r")*|"
+    + VALOR_COMILLADO
+    + r"|"
+    + PALABRA_VALOR
+    + r"(?:\s+"
+    + PALABRA_VALOR
     + r")*)"
 )
+
+# Un encabezado `Digest` sin etiqueta —`Digest username="u", response="…"`— no
+# entra en `PATRON_AUTORIZACION`, así que se reconoce por su forma: el esquema y
+# al menos un parámetro. El nombre del parámetro NO es una lista: `x+ext` es un
+# nombre válido y con una lista blanca el hash que venía detrás quedaba a la
+# vista. El nombre es todo lo que queda entre el separador anterior y el `=` o
+# `:` que lo asigna.
+NOMBRE_PARAMETRO_DIGEST = r"[^\s,;:=\"']+"
+# Valor de un parámetro: comillado, que es la forma normal de `Digest`, o una
+# palabra suelta con a lo sumo una comilla de apertura. La rama suelta se corta
+# en el espacio, la coma y la comilla, así que los espacios colapsados siguen
+# acotando el tramo, una comilla de apertura sin cierre —un cuerpo truncado— no
+# se arrastra hasta el final del texto, y la comilla que cierra un valor ajeno
+# queda para la pasada de pares.
+VALOR_PARAMETRO_DIGEST = r"(?:" + VALOR_COMILLADO + r"|[\"']?[^\s,;\"']+)"
+# Nombres que declara `Digest` (RFC 7616). Se usan solo para decidir si un
+# parámetro SIN comillas sigue dentro del encabezado (`qop=auth`, `nc=…`): el
+# valor comillado se redacta sin mirar el nombre, así que un nombre nuevo no
+# abre un hueco. Un campo pegado de otro registro (`response_status=403`,
+# `security=enabled`) no está en la lista y termina el tramo.
+NOMBRES_PARAMETRO_DIGEST = (
+    "algorithm",
+    "cnonce",
+    "nc",
+    "nonce",
+    "opaque",
+    "qop",
+    "realm",
+    "response",
+    "uri",
+    "userhash",
+    "username",
+)
+# Los que llevan el hash y los datos del intercambio: se redactan también
+# cuando el encabezado quedó dentro de un valor comillado ajeno, donde no hay
+# tramo que sobre-redactar.
+PARAMETROS_CREDENCIAL_DIGEST = frozenset(
+    {"cnonce", "nonce", "opaque", "response", "uri"}
+)
+PATRON_INICIO_DIGEST = re.compile(r"(?i)\bdigest\s+")
+PATRON_PARAMETRO_COMILLADO_DIGEST = re.compile(
+    NOMBRE_PARAMETRO_DIGEST + r"\s*[:=]\s*(?:" + VALOR_COMILLADO + r")"
+)
+PATRON_PARAMETRO_SUELTO_DIGEST = re.compile(
+    r"(?i)(?:" + "|".join(NOMBRES_PARAMETRO_DIGEST) + r")\s*[:=]\s*[\"']?[^\s,;\"']+"
+)
+PATRON_SEPARADOR_PARAMETRO_DIGEST = re.compile(r"\s*[,;]\s*|\s+")
+PATRON_PARAMETRO_DIGEST = re.compile(
+    r"(?P<clave>" + NOMBRE_PARAMETRO_DIGEST + r")"
+    r"(?P<sep>\s*[:=]\s*)(?P<valor>" + VALOR_PARAMETRO_DIGEST + r")"
+)
+# Un `'` solo abre un valor comillado donde empieza un campo: en medio de una
+# palabra es un apóstrofo (`it's`) y no puede abrir una comilla que nunca cierra.
+LIMITES_INICIO_VALOR = ",;=:([{"
 
 # Redacción por nombre de clave. Son las mismas marcas que aplica
 # `src.observabilidad` al escribir: se repiten al leer porque una traza vieja
@@ -289,11 +355,6 @@ MARCAS_CLAVE_SENSIBLE = (
     "password",
     "secret",
     "authorization",
-    # Parámetros de `Digest`, que puede venir sin etiqueta: `response` es el
-    # hash de la contraseña. Como subcadena cubren `digest_response` y `cnonce`.
-    "response",
-    "nonce",
-    "uri",
 )
 CLAVES_SENSIBLES_EXACTAS = frozenset(
     {"token", "access_token", "bearer", "authorization"}
@@ -448,6 +509,145 @@ def _enmascarar_autorizacion(encontrado: re.Match) -> str:
     return f"{encontrado.group('clave')}{comilla}{reemplazo}{comilla}"
 
 
+def _enmascarar_parametro_digest(encontrado: re.Match) -> str:
+    """Redacta el valor de un parámetro de un encabezado `Digest`.
+
+    El nombre y el separador se conservan: el tramo ya está reconocido como
+    encabezado, así que el valor se redacta sin mirar cómo se llama. Conservar
+    la comilla mantiene el texto legible como evidencia y deja balanceadas las
+    comillas que abrió el original.
+    """
+    valor = encontrado.group("valor")
+    comilla = (
+        valor[0]
+        if len(valor) > 1 and valor[:1] in "\"'" and valor.endswith(valor[0])
+        else ""
+    )
+    clave, sep = encontrado.group("clave"), encontrado.group("sep")
+    return f"{clave}{sep}{comilla}{MARCA_CREDENCIAL}{comilla}"
+
+
+def _fin_del_parametro_digest(texto: str, posicion: int) -> int | None:
+    """Final del parámetro de `Digest` que empieza en `posicion`, si lo hay.
+
+    Un valor comillado delata un parámetro con cualquier nombre; uno suelto
+    solo si el nombre es de los que `Digest` usa. La diferencia importa: sin
+    ella «el digest de response_time» o un detalle que mencione el esquema
+    entrarían como encabezado y perderían su valor.
+    """
+    comillado = PATRON_PARAMETRO_COMILLADO_DIGEST.match(texto, posicion)
+    if comillado is not None:
+        return comillado.end()
+    suelto = PATRON_PARAMETRO_SUELTO_DIGEST.match(texto, posicion)
+    return suelto.end() if suelto is not None else None
+
+
+def _tramo_de_encabezado_digest(texto: str, posicion: int) -> int | None:
+    """Final del encabezado `Digest` cuyos parámetros empiezan en `posicion`.
+
+    El tramo avanza parámetro a parámetro: el primero lo delata y los
+    siguientes pueden venir tras una coma, un punto y coma o un espacio y
+    siguen la misma regla. Por eso un campo pegado de otro registro
+    (`response="…" response_status=403`) no entra: el tramo termina donde
+    termina el último parámetro reconocido. Sin ese límite, el `*` codicioso de
+    la versión anterior se tragaba el resto de la línea —los espacios ya vienen
+    colapsados— y el registro siguiente perdía su valor. Devuelve `None` si ahí
+    no empieza un encabezado.
+    """
+    tramo = _fin_del_parametro_digest(texto, posicion)
+    if tramo is None:
+        return None
+    while True:
+        separador = PATRON_SEPARADOR_PARAMETRO_DIGEST.match(texto, tramo)
+        if separador is None:
+            return tramo
+        siguiente = _fin_del_parametro_digest(texto, separador.end())
+        if siguiente is None:
+            return tramo
+        tramo = siguiente
+
+
+def _dentro_de_valor_comillado(texto: str, posicion: int) -> bool:
+    """True si `posicion` cae dentro de un valor comillado del texto.
+
+    Un encabezado `Digest` solo empieza donde empieza un campo, nunca adentro de
+    un valor entre comillas: ahí el encabezado no existe —es el contenido de un
+    detalle— y la decisión queda en la pasada clave-valor, que conserva el
+    valor entero bajo una clave no sensible
+    (`detail="computed digest response_status=403"`). Las comillas simples solo
+    abren valor donde empieza un campo: un apóstrofo en medio de una palabra
+    (`it's`) dejaba el resto del texto «dentro» de una comilla que nunca cierra.
+    """
+    comilla = ""
+    escape = False
+    anterior = ""
+    for caracter in texto[:posicion]:
+        if escape:
+            escape = False
+        elif comilla:
+            if caracter == "\\":
+                escape = True
+            elif caracter == comilla:
+                comilla = ""
+        elif caracter == '"' or (
+            caracter == "'" and (not anterior or anterior in LIMITES_INICIO_VALOR)
+        ):
+            comilla = caracter
+        if not caracter.isspace():
+            anterior = caracter
+    return bool(comilla)
+
+
+def _tiene_parametro_de_credencial(texto: str, inicio: int, fin: int) -> bool:
+    """True si el tramo declara un parámetro de credencial de `Digest`.
+
+    Es la excepción a «dentro de un valor comillado no hay encabezado»: un hash
+    no tiene otra defensa cuando el encabezado quedó embebido en un texto
+    comillado, y un `Digest` real siempre trae uno. Los nombres se comparan
+    enteros, así que `response_status` no cuenta y la telemetría del detalle se
+    sigue publicando.
+    """
+    return any(
+        parametro.group("clave").lower() in PARAMETROS_CREDENCIAL_DIGEST
+        for parametro in PATRON_PARAMETRO_DIGEST.finditer(texto, inicio, fin)
+    )
+
+
+def _enmascarar_digest(texto: str) -> str:
+    """Redacta los parámetros de cada encabezado `Digest` sin etiqueta.
+
+    El encabezado se reconoce por su forma (`_tramo_de_encabezado_digest`) y
+    adentro se redacta **todo** valor, sin mirar el nombre del parámetro:
+    sobre-redactar un encabezado de autorización es deliberado, y con una lista
+    de nombres un parámetro nuevo (`x+ext="…"`) dejaba el hash a la vista. El
+    valor de un campo que no es del encabezado no se toca: el tramo termina
+    antes.
+    """
+    partes: list[str] = []
+    ultimo = 0
+    for inicio in PATRON_INICIO_DIGEST.finditer(texto):
+        if inicio.start() < ultimo:
+            continue
+        tramo = _tramo_de_encabezado_digest(texto, inicio.end())
+        if tramo is None:
+            continue
+        if _dentro_de_valor_comillado(texto, inicio.start()) and not (
+            _tiene_parametro_de_credencial(texto, inicio.end(), tramo)
+        ):
+            continue
+        partes.append(texto[ultimo : inicio.start()])
+        partes.append(
+            PATRON_PARAMETRO_DIGEST.sub(
+                _enmascarar_parametro_digest, texto[inicio.start() : tramo]
+            )
+        )
+        ultimo = tramo
+    if not partes:
+        return texto
+    partes.append(texto[ultimo:])
+    return "".join(partes)
+
+
 def _es_clave_de_autorizacion(nombre: str) -> bool:
     """True si la clave es un encabezado de autorización (o una variante)."""
     return "authorization" in nombre.strip().lower()
@@ -599,9 +799,11 @@ def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
     (`Authorization: Basic …`), JSON embebido (`"authorization": "Basic …"`) o
     suelto (`token=…`)—, `Bearer <token>`, claves `sk-...` y blobs opacos de 40
     caracteres o más con letras y dígitos → `[credencial]`. En un encabezado de
-    autorización se conserva el esquema y se redacta el payload completo, con
-    etiqueta delante, relleno base64 o campos después; en el resto de las
-    claves sensibles se redacta el valor entero. Los identificadores
+    autorización se conserva el esquema y se redacta el payload —con etiqueta
+    delante y relleno base64, hasta el final del segmento; en `Digest`, además,
+    se tapan los parámetros del encabezado sin etiqueta, con cualquier nombre y
+    sin salir del tramo que ocupa—; en el resto de las claves sensibles se
+    redacta el valor entero. Los identificadores
     estructurados (uuid, ISO, id de documento, slug de escenario) no se tocan,
     salvo que traigan un prefijo de credencial conocido. El resto se recorta a `largo` caracteres con puntos
     suspensivos y los espacios repetidos se colapsan para que el valor quepa en
@@ -611,6 +813,7 @@ def redactar_texto(valor: Any, largo: int | None = LARGO_TEXTO) -> str:
     # `valor or ""` convertiría el 0 de una tabla en una celda vacía.
     limpio = " ".join(str("" if valor is None else valor).split())
     limpio = PATRON_AUTORIZACION.sub(_enmascarar_autorizacion, limpio)
+    limpio = _enmascarar_digest(limpio)
     limpio = PATRON_CLAVE_VALOR.sub(_redactar_par_clave, limpio)
     limpio = PATRON_BEARER.sub(MARCA_CREDENCIAL, limpio)
     limpio = PATRON_CLAVE_SK.sub(MARCA_CREDENCIAL, limpio)
