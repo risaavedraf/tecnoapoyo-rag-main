@@ -16,7 +16,7 @@
 
 **Repositorio:** https://github.com/risaavedraf/tecnoapoyo-rag-main
 
-> **Nota de alcance.** Este informe consolida la evidencia de las entregas parciales EP1, EP2 y EP3 del proyecto TecnoApoyo. Cada cifra cita el archivo o el informe donde está registrada, y cada afirmación sobre el comportamiento del sistema se apoya en el código versionado o en un artefacto de evaluación. Las conclusiones, las reflexiones individuales y la declaración de uso de inteligencia artificial se redactan al final y quedan marcadas como «redactar sin IA», conforme a la pauta (Duoc UC, s.f.). Los datos que no existen en el repositorio —carrera, sección y nombre del docente— quedan como marcador para que el equipo los complete antes de la entrega.
+> **Nota de alcance.** Este informe consolida la evidencia de las entregas parciales EP1, EP2 y EP3 del proyecto TecnoApoyo. Cada cifra cita el archivo o el informe donde está registrada, y cada afirmación sobre el comportamiento del sistema se apoya en el código versionado o en un artefacto de evaluación. Las conclusiones y las reflexiones individuales se redactan sin apoyo de IA y quedan marcadas como «(redactar sin IA)», conforme a la pauta (Duoc UC, s.f.-a); la declaración de uso de inteligencia artificial se compila en el último apartado a partir de `whitebox.md`, que registra las herramientas y su aplicación. Los datos que no existen en el repositorio —carrera, sección y nombre del docente— quedan como marcador para que el equipo los complete antes de la entrega.
 
 ## Índice
 
@@ -27,12 +27,18 @@
   - [2.b Implementación de pipelines RAG (IE2)](#2b-implementación-de-pipelines-rag-ie2)
   - [2.c Diseño de arquitectura que integre LLMs, recuperación de información y control de contexto (IE3)](#2c-diseño-de-arquitectura-que-integre-llms-recuperación-de-información-y-control-de-contexto-ie3)
   - [2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)](#2d-justificación-de-decisiones-de-diseño-y-elección-de-modelosherramientas-ie4)
-- [Referencias usadas en esta parte](#referencias-usadas-en-esta-parte)
 - [3. Desarrollo de agente funcional](#3-desarrollo-de-agente-funcional)
   - [3.a Integración de herramientas de consulta, escritura y razonamiento (IE5)](#3a-integración-de-herramientas-de-consulta-escritura-y-razonamiento-ie5)
   - [3.b Configuración de memoria y recuperación de contexto (IE6)](#3b-configuración-de-memoria-y-recuperación-de-contexto-ie6)
   - [3.c Estrategias de planificación y toma de decisiones del agente (IE7)](#3c-estrategias-de-planificación-y-toma-de-decisiones-del-agente-ie7)
   - [3.d Documentación de la orquestación y el flujo de trabajo automatizado (IE8)](#3d-documentación-de-la-orquestación-y-el-flujo-de-trabajo-automatizado-ie8)
+- [4. Implementación de observabilidad, trazabilidad y seguridad](#4-implementación-de-observabilidad-trazabilidad-y-seguridad)
+  - [4.a Aplicación de métricas de observabilidad: precisión, latencia, consistencia (IE9)](#4a-aplicación-de-métricas-de-observabilidad-precisión-latencia-consistencia-ie9)
+  - [4.b Análisis de registros de ejecución y propuesta de mejoras (IE10, IE12)](#4b-análisis-de-registros-de-ejecución-y-propuesta-de-mejoras-ie10-ie12)
+  - [4.c Integración de protocolos de seguridad y uso responsable (IE11)](#4c-integración-de-protocolos-de-seguridad-y-uso-responsable-ie11)
+- [Conclusiones](#conclusiones)
+- [Declaración de uso de inteligencia artificial](#declaración-de-uso-de-inteligencia-artificial)
+- [Referencias](#referencias)
 
 ## 1. Análisis del caso organizacional (IE4, IE8)
 
@@ -308,7 +314,7 @@ La arquitectura tiene cuatro capas —consola, agente, herramientas y persistenc
 
 ### 2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)
 
-Las decisiones de esta sección están tomadas y documentadas por el equipo en las entregas anteriores. Este apartado las compila con su evidencia y su riesgo declarado, y deja la redacción de la justificación en palabras propias como marcador, porque la pauta prohíbe que la IA redacte justificaciones técnicas (Duoc UC, s.f.).
+Las decisiones de esta sección están tomadas y documentadas por el equipo en las entregas anteriores. Este apartado las compila con su evidencia y su riesgo declarado, y deja la redacción de la justificación en palabras propias como marcador, porque la pauta prohíbe que la IA redacte justificaciones técnicas (Duoc UC, s.f.-a).
 
 **D1. Framework de orquestación: LangChain con *function calling* nativo.** El bucle del agente usa `llm.bind_tools(...)` y esquemas Pydantic 2, sobre un endpoint compatible con OpenAI (LangChain, s.f.; Pydantic, s.f.). El equipo descartó CrewAI por una decisión de alcance: el objetivo era mejorar el asistente que ya existía, y adoptar otro framework habría implicado reescribir el motor RAG ya evaluado; la elección de LangChain responde a que era el framework con el que el proyecto ya trabajaba y a que `bind_tools` da *function calling* nativo sin parsear el texto del modelo (`informe/informe_tecnico_ep2.md:59-67`). La sonda con `ministral-8b-latest` devolvió dos `tool_calls` nativas con argumentos correctos, lo que confirma el soporte del proveedor y no la estabilidad de la selección (`informe/informe_tecnico_ep2.md:61`; `whitebox.md:152-154`). El registro de alternativas —*parsing* textual tipo ReAct, *fallback* al pipeline de un paso, CrewAI como demo aislada, Haystack o AutoGen, trazas con LangSmith— está inventariado en `odd/dossier-justificaciones.md:84-102`, que además advierte que no existe comparación medida entre frameworks.
 
@@ -338,26 +344,6 @@ Las decisiones de esta sección están tomadas y documentadas por el equipo en l
 > **Justificación del equipo (redactar sin IA).**
 >
 > [Espacio reservado. Redactar en palabras propias la justificación de D1 a D5 a partir de las fuentes de la Tabla 9, y validar cada fila: el resumen de este apartado es una compilación de lo ya registrado, no la justificación que exige la pauta.]
-
-### Referencias usadas en esta parte
-
-Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., & Thorne, A. (Eds.). (2018). *The site reliability workbook: Practical ways to implement SRE*. O'Reilly Media. https://sre.google/workbook/table-of-contents/
-
-Duoc UC. (s.f.). *Uso de inteligencia artificial*. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia
-
-LangChain. (s.f.). *LangChain documentation* [Software]. https://python.langchain.com
-
-LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3) [Documentación de software]. https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/
-
-Mistral AI. (s.f.). *Models overview*. https://docs.mistral.ai/getting-started/models/models_overview/
-
-OpenTelemetry Authors. (s.f.). *Documentation*. OpenTelemetry. https://opentelemetry.io/docs/
-
-Pydantic. (s.f.). *Pydantic documentation* [Software]. https://docs.pydantic.dev
-
-SQLite. (s.f.). *SQLite documentation* [Software]. https://www.sqlite.org/docs.html
-
-Streamlit. (s.f.). *Streamlit documentation*. https://docs.streamlit.io/
 
 ## 3. Desarrollo de agente funcional
 
@@ -492,4 +478,235 @@ La orquestación tiene cuatro capas —consola, agente, herramientas y persisten
 | 4. Ejecución | Plan o llamadas del bucle, y cada herramienta | `plan`, `pasos` con `herramienta`, `ok`, `error` y `duracion_seg`; `replanes`, `presupuesto_usado` |
 | 5. Cierre | Síntesis, confirmación de escrituras y persistencia | `respuesta`, `tokens`, `latencia_seg`, `abstencion`, `error` |
 
-<!-- T4 continúa aquí: apartado 4 -->
+## 4. Implementación de observabilidad, trazabilidad y seguridad
+
+La observabilidad se implementó en la EP3 sobre el agente ya construido, sin reescribirlo: el turno dejó de ser una línea de texto y pasó a ser una traza con identidad, y las métricas se agregan sobre esas trazas (`informe/informe_tecnico_ep3.md:7`, `:13`). La unidad de medida es la traza de un turno; el corpus analizado reúne 91 trazas, 45 de ellas con `escenario_id` de una corrida de 42 escenarios (`informe/hallazgos_trazabilidad.md:65`; `informe/informe_tecnico_ep3.md:7`). Este apartado aplica las métricas de precisión, latencia y consistencia (4.a), analiza los registros de ejecución y propone mejoras (4.b) e integra los protocolos de seguridad y de uso responsable (4.c). Cada cifra proviene de `informe/hallazgos_trazabilidad.md`, cuya fuente son las trazas y la salida de `scripts/analisis_trazas.py` (`informe/informe_tecnico_ep3.md:13`).
+
+### 4.a Aplicación de métricas de observabilidad: precisión, latencia, consistencia (IE9)
+
+La capa de métricas está dividida en dos piezas por una razón de método: `src/metricas.py` agrega las trazas sin red y sin reloj —percentiles, tasas, recursos y consistencia—, y `scripts/analisis_trazas.py` añade lo que no se puede calcular sin la etiqueta: la precisión contra el ground truth, el acierto de documentos y la consistencia por caso base. El módulo puro no conoce el dataset y por eso no puede —ni debe— inventar una precisión (`informe/informe_tecnico_ep3.md:13`). Las definiciones se declaran de forma explícita porque una métrica sin definición se puede leer de varias maneras, y dos lecturas distintas son dos números distintos (`informe/hallazgos_trazabilidad.md:69-70`). La Tabla 16 reúne las seis métricas implementadas.
+
+**Tabla 16. Métricas implementadas, definición aplicada y componente que las calcula** (`informe/informe_tecnico_ep3.md:19-25`; `informe/hallazgos_trazabilidad.md:71-79`).
+
+| Métrica | Definición aplicada | Componente |
+|---|---|---|
+| Precisión de abstención | Matriz VP/FP/FN/VN contra el `responde` de la etiqueta, solo sobre el cohorte de escenarios; una traza con error de turno no es una decisión | `scripts/analisis_trazas.py` |
+| Acierto de documentos y cobertura | La traza acierta si al menos uno de los documentos esperados aparece entre los recuperados; la cobertura informa qué proporción del conjunto etiquetado apareció | `scripts/analisis_trazas.py` |
+| Consistencia | Acuerdo del desenlace con el mayoritario del grupo de variantes equivalentes y dispersión de las latencias; `fuera_de_dominio` queda fuera porque cambia la intención | `src/metricas.py` y `scripts/analisis_trazas.py` |
+| Latencia | Percentiles por rango más cercano, sin interpolación, sobre la latencia del turno y la duración de cada paso | `src/metricas.py` |
+| Frecuencia de errores | Turnos con `error`, o con un paso con `error` no vacío, sobre el total de trazas; tasa de fallo por herramienta | `src/metricas.py` |
+| Uso de recursos | Tokens y pasos por turno; la traza no registra CPU ni memoria | `src/metricas.py` |
+
+**Precisión.** El cohorte son las 42 consultas evaluables de las 45 trazas que declaran `escenario_id`: 3 quedaron fuera por un error de turno `429` y 0 por etiqueta ausente. Las 46 trazas sin `escenario_id` —consola y corridas previas— no entran a la precisión ni a la consistencia (`informe/hallazgos_trazabilidad.md:86-88`; `informe/informe_tecnico_ep3.md:27`). La Tabla 17 reproduce el resultado.
+
+**Tabla 17. Precisión de abstención sobre las 42 consultas evaluables** (`informe/hallazgos_trazabilidad.md:89-100`).
+
+| Métrica | Valor |
+|---|---:|
+| Consultas evaluadas | 42 |
+| No evaluables por error de turno | 3 |
+| No evaluables por etiqueta ausente | 0 |
+| Matriz (VP / FP / FN / VN) | 8 / 4 / 6 / 24 |
+| Exactitud | 76,19 % |
+| Precisión de abstención | 66,67 % |
+| Recall de abstención | 57,14 % |
+| Acierto de herramienta esperada | 16 de 28 (57,14 %) |
+| Acierto de documentos | 11 de 21 (52,38 %) |
+| Cobertura de documentos | 42,86 % |
+
+La exactitud de 76,19 % no se interpreta sola: el acierto de herramienta esperada (16 de 28) y el de documentos (11 de 21) son las dos cifras que muestran qué hay detrás del desenlace. Esa distancia entre desenlace y fundamentación es el hallazgo que la exactitud esconde y que se analiza en 4.b (`informe/informe_tecnico_ep3.md:27`, `:39`). La Figura 3 presenta la misma matriz como mapa de aciertos y errores.
+
+![Matriz de abstención sobre las 42 consultas evaluables](figuras/matriz_abstencion.png)
+
+**Acierto por eje de variabilidad.** El desglose por variación separa lo que el sistema tolera de lo que lo rompe (`informe/hallazgos_trazabilidad.md:102-119`).
+
+**Tabla 18. Aciertos por eje de variabilidad, sobre 42 consultas** (`informe/hallazgos_trazabilidad.md:102-110`).
+
+| Variación | Consultas | Aciertos | Tasa |
+|---|---:|---:|---:|
+| control | 6 | 6 | 100,00 % |
+| typo | 6 | 6 | 100,00 % |
+| ruido | 6 | 6 | 100,00 % |
+| parafrasis | 6 | 5 | 83,33 % |
+| ambiguedad | 6 | 5 | 83,33 % |
+| incompleto | 6 | 3 | 50,00 % |
+| fuera_de_dominio | 6 | 1 | 16,67 % |
+
+Las erratas y el relleno conversacional no cambian el desenlace: `control`, `typo` y `ruido` aciertan las 18 consultas de los tres ejes. Lo que se rompe es el contenido y la recuperación: las variantes con una mención fuera de dominio aciertan 1 de 6 y las incompletas 3 de 6, y varias de ellas respondieron sin recuperar nada (`informe/hallazgos_trazabilidad.md:112-119`). Que el desenlace coincida no significa que la respuesta sea equivalente, porque el análisis no evalúa el texto de la respuesta.
+
+**Consistencia.** Se agrupan las trazas con `escenario_id` de una variante equivalente y se mide la proporción de consultas cuyo desenlace coincide con el mayoritario del grupo; la dispersión es la desviación poblacional de las latencias (`informe/hallazgos_trazabilidad.md:76`, `:143-146`). El acuerdo va del 50 % de V04 al 100 % de V03, y V01 y V02 llegan al 100 % cuando no se cuentan los `429`, que no son decisiones del agente (Tabla 19).
+
+**Tabla 19. Consistencia por caso base** (`informe/hallazgos_trazabilidad.md:147-156`).
+
+| Caso base | Consultas / esperadas | Desenlace mayoritario | Tasa de acuerdo | Acuerdo sin error | Latencia media (s) | Desviación (s) | CV |
+|---|---|---|---:|---:|---:|---:|---:|
+| V01 | 8 / 6 | respuesta | 75,00 % | 100,00 % | 38,414 | 24,653 | 0,6418 |
+| V02 | 7 / 6 | respuesta | 85,71 % | 100,00 % | 58,749 | 18,641 | 0,3173 |
+| V03 | 6 / 6 | respuesta | 100,00 % | 100,00 % | 60,934 | 1,383 | 0,0227 |
+| V04 | 6 / 6 | abstencion | 50,00 % | 50,00 % | 60,188 | 0,278 | 0,0046 |
+| V05 | 6 / 6 | respuesta | 83,33 % | 83,33 % | 60,255 | 0,398 | 0,0066 |
+| V06 | 6 / 6 | abstencion | 83,33 % | 83,33 % | 60,176 | 0,617 | 0,0103 |
+
+**V04 es la única base con 50 % de acuerdo real**: tres variantes se abstienen y tres responden la misma pregunta no respondible. En el corpus, 5 variantes cambian el desenlace de su control (`informe/hallazgos_trazabilidad.md:158-169`).
+
+**Latencia.** El p50 de 20,580 s y el p95 de 61,041 s se calculan sobre las 91 trazas, pero la corrida de escenarios estuvo limitada a ~2 solicitudes por minuto: el modo planificado (p50 59,888 s) mide el limitador y no al agente. La referencia sin limitador es el modo reactivo de consola, con p50 2,400 s y p95 40,100 s sobre 24 trazas. Se informan ambos grupos porque una SLI sin su contexto de medición no es interpretable (Beyer et al., 2018; `informe/informe_tecnico_ep3.md:29`).
+
+**Tabla 20. Latencia del turno por grupo, percentiles sobre `latencia_seg`** (`informe/hallazgos_trazabilidad.md:179-183`).
+
+| Grupo | n | p50 (s) | p95 (s) | p99 (s) | máx (s) |
+|---|---:|---:|---:|---:|---:|
+| Turno (general) | 91 | 20,580 | 61,041 | 89,622 | 89,622 |
+| Modo planificado | 67 | 59,888 | 61,041 | 89,622 | 89,622 |
+| Modo reactivo (consola, sin limitador) | 24 | 2,400 | 40,100 | 82,650 | 82,650 |
+
+La Figura 4 muestra la distribución de la latencia del turno sobre las mismas 91 trazas, con las marcas de p50 y p95: el grupo planificado se concentra cerca de los 60 s por la cuota de la corrida, mientras el reactivo sin limitador tiene la cola larga pero un centro mucho más bajo (`informe/hallazgos_trazabilidad.md:181-183`).
+
+![Distribución de latencia por turno](figuras/latencia_distribucion.png)
+
+**Errores y recursos.** En frecuencia de errores, 20 de las 91 trazas registraron alguno (21,98 %) y hubo 14 abstenciones (15,38 %); los tipos son `RateLimitError` 8, `plan_invalido` 4 y `replan_agotado` 3. `buscar_documentacion` no falló ninguna vez en 40 usos y los fallos se concentran en las herramientas de escritura y de casos (`informe/informe_tecnico_ep3.md:31`; `informe/hallazgos_trazabilidad.md:198`). En recursos, el corpus consumió 369.054 tokens en 91 trazas —4.055,54 por turno y un máximo de 7.594— con 0,82 pasos por consulta. No se midió CPU ni memoria: la traza no las registra y estimarlas habría sido inventar una medición, así que la métrica de recursos es, por ahora, tokens y pasos (`informe/informe_tecnico_ep3.md:25`, `:33`; `informe/hallazgos_trazabilidad.md:204`, `:211`).
+
+### 4.b Análisis de registros de ejecución y propuesta de mejoras (IE10, IE12)
+
+**Método.** Se construyeron 42 escenarios a partir de 6 casos base etiquetados, replicados en 7 ejes: control, typo, ruido, paráfrasis, ambigüedad, fuera de dominio e incompleto. Cada variante lleva su etiqueta esperada. La corrida usó `ministral-8b-latest` en modo planificado y `--solicitudes-por-minuto 2`; necesitó 45 intentos porque el proveedor rechazó 3 con `429`, y es reanudable, porque un rechazo no cuenta como escenario cumplido. La atribución es por `escenario_id` y nunca por el texto de la pregunta, y el análisis es offline y determinista: dos ejecuciones sobre el mismo directorio producen el mismo informe (`informe/informe_tecnico_ep3.md:37`; `informe/hallazgos_trazabilidad.md:19-65`). Los hallazgos se ordenan por severidad con la fórmula `10 × casos afectados + prioridad del tipo`, que es un orden reproducible para priorizar y no una probabilidad (`informe/hallazgos_trazabilidad.md:78`, `:226-233`).
+
+**El hallazgo que la exactitud esconde.** En 10 de las 21 variantes respondibles (V01–V03) la traza no recuperó ningún documento etiquetado y en 9 de ellas el turno no llamó a ninguna herramienta: el agente respondió sin buscar. V02 es el caso más nítido, porque solo el control reintentado recuperó documentos (`informe/informe_tecnico_ep3.md:39`; `informe/hallazgos_trazabilidad.md:121-139`). En el conjunto de la corrida, 12 de los 42 turnos válidos terminaron sin ejecutar ninguna herramienta (`informe/hallazgos_trazabilidad.md:212`).
+
+**Tabla 21. Puntos de falla identificados en los registros, con severidad y evidencia** (`informe/informe_tecnico_ep3.md:41-44`; `informe/hallazgos_trazabilidad.md:266-310`).
+
+| Punto de falla | Severidad de los hallazgos | Evidencia registrada | Consecuencia |
+|---|---|---|---|
+| F1. El planificador cierra un turno documental sin `buscar_documentacion` y el agente sintetiza igual | 101 y 93 | 9 de 21 variantes respondibles; trazas V01-ruido `00eda989…`, V02-typo `889a5949…` y V03-ambigüedad `5bbed87a…` | La respuesta no se puede fundamentar: no hubo recuperación |
+| F2. El guard de dominio falla en los dos sentidos | 55, con los hallazgos 7, 10 y 11 | V04-paráfrasis (`83e077d6…`) se respondió con `FAQ-021`, `PROC-004` y `FAQ-010` aunque la etiqueta es no respondible; V03-fuera_de_dominio (`4e59ce06…`) se abstuvo pese a recuperar `FAQ-016` y `PROC-005` | 5 variantes cambian el desenlace de su control |
+| F3. El dato faltante no se pide con `pedir_datos` | 18 y 13 | V05-incompleto (`b7abf16b…`) consultó el caso y buscó documentación, pero terminó absteniéndose | T16 y T21 del dataset esperan la pregunta por el dato que falta |
+| F4. El plan JSON falla con `ministral-8b-latest` | 52, 47 y 37 | 4 turnos con `plan_invalido`, 3 con `replan_agotado`, 5 re-planes en 5 turnos y 2 consultas con 4 pasos frente al umbral de 3,00 | Es un fallo del modo planificado, no del motor de recuperación |
+
+**Sobre `replan_agotado`.** Los 3 turnos con ese error pertenecen a trazas del 6 y 7 de noviembre de 2026, anteriores a los arreglos de contrato (`informe/hallazgos_trazabilidad.md:242`, `:307-310`), y el código actual ya no lo emite: el agotamiento de re-planes dejó de ser un error visible y el turno responde con lo ejecutado y el detalle del paso que falló (`README.md:847-849`). Se cita, por tanto, como medición histórica del corpus y no como comportamiento del sistema versionado, con la misma advertencia que se hace en el apartado 3.c.
+
+**Cuellos de botella.** La cola de `crear_caso` y el turno más lento del corpus no son el mismo turno, y atribuir cualquiera de los dos extremos al modelo sería falso en ambos sentidos (`informe/hallazgos_trazabilidad.md:314-326`). La Tabla 22 reúne lo medido.
+
+**Tabla 22. Cuellos de botella medidos** (`informe/hallazgos_trazabilidad.md:179-198`, `:312-341`).
+
+| Componente | Medición registrada | Lectura |
+|---|---|---|
+| `crear_caso` | p50 13,109 s; p95 78,734 s (6,01×); 6 usos y 3 fallos (50 %) | La cola no se explica por cómputo: la traza mide tiempo dentro de la herramienta, no una fase de confirmación |
+| Turno con `crear_caso` dominante | 82,650 s de turno, con 78,734 s (95,26 %) dentro de la herramienta; terminó en «requiere confirmación explícita» | No se puede separar espera humana de cómputo con los campos actuales |
+| `buscar_documentacion` | p50 0,452 s; p99 2,933 s sobre 40 mediciones, sin fallos | La recuperación documental no es el cuello de botella |
+| Turno más lento del corpus | 89,622 s en modo planificado, con 0,000 s en herramientas | Pertenece a la corrida limitada a 2 rpm: mide la cuota, no al agente |
+| Re-planes y pasos | 5 re-planes en 5 turnos; 2 consultas con 4 pasos frente al umbral de 3,00 | Correlato del plan JSON inválido, no del motor |
+
+**Propuesta de mejoras.** Cada recomendación nace de un hallazgo medido y declara la métrica con la que se verificará (`informe/informe_tecnico_ep3.md:68-77`).
+
+**Tabla 23. Recomendaciones, evidencia y métrica de verificación** (`informe/informe_tecnico_ep3.md:72-77`).
+
+| # | Recomendación | Evidencia | Métrica de verificación declarada |
+|---|---|---|---|
+| 1 | Exigir recuperación antes de responder consultas documentales: el planificador no cierra un turno documental sin al menos un paso de `buscar_documentacion`, y se abstiene en vez de sintetizar sin evidencia | F1: 10 de 21 variantes respondibles sin documento recuperado y 9 sin herramienta (hallazgos 1 y 2) | Acierto de documentos (hoy 11 de 21, 52,38 %) y cobertura (42,86 %), sin bajar la exactitud de 76,19 % |
+| 2 | Reformular el guard de dominio: decidir el fuera de alcance por la consulta completa y sus sinónimos, y no abstenerse cuando la recuperación ya trajo evidencia suficiente | F2: V04-paráfrasis respondida y V03-fuera_de_dominio abstenida pese a recuperar sus documentos (hallazgos 4 y 10) | Acuerdo de V04 y falsas abstenciones (FP = 4) |
+| 3 | Tratar el dato faltante como pregunta y no como abstención: llamar a `pedir_datos` y continuar el flujo, reservando la abstención para la falta de evidencia documental | F3: V05-incompleto terminó absteniéndose (hallazgo 27) | `pedir_datos` usada en las variantes incompletas y reducción de FP sin aumentar FN (hoy 6) |
+| 4 | Desacoplar la confirmación de `crear_caso` y medirla: agregar a la traza una fase de confirmación con marca de tiempo propia y separar la espera humana del cómputo de la herramienta | Cola de `crear_caso` (hallazgos 29 y 30) | No declarada en la EP3: la recomendación consiste en crear el dato que la haría medible, porque hoy la traza no separa espera de cómputo |
+| 5 | Validar el plan y caer a reactivo cuando el JSON no sea válido, en vez de gastar el re-plan | F4: 4 turnos con `plan_invalido` y 3 con `replan_agotado` (hallazgos 5, 6 y 8) | Turnos con plan válido, re-planes y pasos por consulta (hoy 0,82 de media, p95 3) |
+| 6 | Aumentar la muestra y tratar la cuota como condición de operación: repetir cada escenario al menos tres veces en ventanas sin limitador y usar reintento con espera y cola para la API | 8 `RateLimitError` y una sola consulta por eje, insuficiente para estimar tasas con intervalo | Repeticiones por escenario y separación de la latencia de cuota respecto de la latencia del agente |
+
+**Mejoras de instrumentación.** El análisis separa los fallos del agente de las brechas del instrumento (`informe/hallazgos_trazabilidad.md:343-355`): ninguna herramienta quedó sin duración medida y ningún turno sin latencia; las 46 trazas anteriores a la instrumentación no tienen `trace_id` y se citan por `sin-trace-id@<timestamp>`, de modo que cualquier comparación futura con ellas tiene que declarar ese corte; y el campo `documentos_recuperados` que agrega el runner es lo que hace medible F1, porque sin él el acierto de documentos se habría publicado como «no aplica» y el hallazgo principal no existiría. Los límites del propio análisis se declaran en el mismo artefacto: la muestra no permite estimar tasas con intervalo, el análisis no evalúa el texto de la respuesta y la traza no separa espera humana de cómputo (`informe/hallazgos_trazabilidad.md:357-368`).
+
+### 4.c Integración de protocolos de seguridad y uso responsable (IE11)
+
+Los controles se organizan en cinco piezas: el saneado en la escritura de la traza, la redacción en la publicación y su límite declarado, la abstención como patrón de seguridad, la no publicación de trazas crudas y la participación y validación humana que cierra el circuito.
+
+**Saneado en la escritura de la traza.** Antes de serializar se descartan, en cualquier nivel de anidamiento, las claves `token`, `access_token`, `bearer` o `authorization` y las que contengan `api_key`, `apikey`, `token_secret`, `password` o `secret`. Los contadores `tokens` y `tokens_total` se eximen porque son métricas y no credenciales, y el módulo no lee las variables de entorno, así que ninguna llega a la traza por esa vía (`docs/observabilidad.md:87-95`). El saneado cubre **claves y no valores**: el archivo conserva la pregunta, la respuesta y el cuerpo del error originales (`docs/observabilidad.md:97-99`).
+
+**Redacción al publicar y su límite.** `scripts/analisis_trazas.py` redacta al ingresar toda cadena que publica: los correos como `[correo]`, las credenciales como `[credencial]`, los `Bearer`, las claves `sk-…` y los bloques opacos de 40 caracteres o más; una clave de traza llamada `api_key`, `password`, `secret` o `token` reemplaza su valor completo; los errores se publican como clase y estado (`RateLimitError (429)`) y nunca con el cuerpo del proveedor; y los identificadores estructurados se conservan salvo que traigan forma de secreto o de correo (`informe/hallazgos_trazabilidad.md:79`; `docs/observabilidad.md:96-102`). Esa redacción es **best-effort y enumerativa**: acota lo que conoce y no demuestra que ningún secreto quede fuera (`informe/hallazgos_trazabilidad.md:368`; `docs/observabilidad.md:100-102`). Se declara así, como mitigación y no como garantía.
+
+**Abstención como patrón de seguridad.** La abstención —el «conocimiento del límite»— es una propiedad deseable en la literatura de IA confiable: el sistema debe reconocer cuándo no tiene evidencia en lugar de inventar (Amodei et al., 2016; `informe/informe_tecnico.md:100-107`). El proyecto la implementa en tres niveles —frontera de dominio antes de recuperar, umbral de similitud e instrucción al modelo con frase canónica—, y el propio informe advierte que la corrida evaluada ejercitó la frontera y la capa de instrucción, pero no el umbral, que nunca se activó (`informe/informe_tecnico.md:106-110`).
+
+**Las trazas crudas no se publican y el cierre es estructural.** El directorio donde el sistema escribe las trazas está excluido del control de versiones, el dashboard desplegado abre en estado «sin datos» y las trazas crudas no se comparten (`informe/informe_tecnico_ep3.md:60`; `docs/observabilidad.md:100-102`). Este informe no reproduce ninguna traza cruda: publica agregados, y los `trace_id` que cita están acortados a su prefijo. La distinción es deliberada, porque la redacción es una mitigación con el alcance que declara y la garantía de que una traza no se publique no viene del filtro sino de que ese archivo no se publica: si se publicara, el filtro sería la única barrera. Ninguna cifra de este apartado se obtuvo adjuntando esos archivos: provienen del análisis ya publicado en `informe/hallazgos_trazabilidad.md` y de la salida de `scripts/analisis_trazas.py` (`informe/informe_tecnico_ep3.md:13`).
+
+**Participación y validación humana.** El equipo configuró localmente las variables del proveedor, regeneró el corpus y el índice FAISS y ejecutó la evaluación con sus propias credenciales; la IA no incorpora claves ni valores secretos en los documentos del proyecto, y la ejecución de la aplicación y de la evaluación con la API fue realizada por el equipo (`whitebox.md:36-42`). La declaración del proyecto también distingue los modelos del entorno de los del producto, porque los resultados de evaluación se obtuvieron con el proveedor del producto y no con el modelo del entorno de trabajo (`whitebox.md:16-22`; `README.md:152-170`). El mismo documento registra un caso en que una inferencia de la IA fue incorrecta —un supuesto barrido del umbral de abstención— y se corrigió al contrastarla con los puntajes registrados; se conserva porque muestra el criterio aplicado: la salida de la IA se contrasta con la evidencia original (`whitebox.md:42`).
+
+**Tabla 24. Controles de seguridad y de uso responsable, con su límite declarado** (`docs/observabilidad.md:87-102`; `informe/hallazgos_trazabilidad.md:79`, `:368`; `informe/informe_tecnico.md:100-110`; `informe/informe_tecnico_ep2.md:53`).
+
+| Control | Mecanismo registrado | Límite declarado |
+|---|---|---|
+| Saneado de la traza | Claves sensibles descartadas en cualquier nivel de anidamiento; contadores de tokens eximidos; sin lectura de variables de entorno | Sanea claves, no valores: la pregunta, la respuesta y el cuerpo del error se conservan en el archivo local |
+| Redacción en la publicación | Redacción al ingresar de correos, credenciales, `Bearer`, claves `sk-…` y bloques opacos; errores publicados como clase y estado | Best-effort y enumerativa: no demuestra que ningún secreto quede fuera |
+| Publicación de trazas crudas | El directorio de trazas está excluido del control de versiones y la app desplegada abre en «sin datos» | Es una decisión de publicación, no un control técnico: si el archivo se publicara, la redacción sería la única barrera |
+| Escrituras del agente | Confirmador inyectado como función, esquema Pydantic con `extra="forbid"` y menú con la negativa preseleccionada | La confirmación requiere una persona presente; sin supervisión el turno no persiste la escritura |
+| Abstención | Frontera de dominio, umbral de similitud y frase canónica verificada en código | El umbral no se activó en la corrida evaluada: la abstención medida provino de la frontera y de la instrucción |
+
+El conjunto se presenta como un diseño implementado y medido en las partes que cada cita indica. No se presenta como una certificación de seguridad ni como una declaración de cumplimiento normativo, que el proyecto no evaluó.
+
+## Conclusiones
+
+> **Conclusiones del equipo (redactar sin IA).**
+>
+> [Espacio reservado. Redactar en equipo, sin apoyo de IA, a partir de estas preguntas guía; no son texto para entregar.]
+>
+> - ¿Qué cambió en la comprensión del agente al instrumentar el turno con `trace_id` y analizar 91 trazas con definiciones explícitas?
+> - ¿Qué hallazgo contradijo la intuición del equipo: la exactitud de 76,19 % o las 10 de 21 variantes respondibles sin documentos?
+> - ¿Cuál de las seis recomendaciones aplicarían primero y con qué métrica comprobarían la mejora?
+> - ¿Qué límite reconocen: la cuota de 2 rpm, los 42 escenarios con una consulta por eje o que el análisis no evalúa el texto de la respuesta?
+
+> **Reflexión personal — Ricardo Saavedra (redactar sin IA).**
+>
+> [Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]
+
+> **Reflexión personal — Agustín Fernández (redactar sin IA).**
+>
+> [Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]
+
+## Declaración de uso de inteligencia artificial
+
+Este apartado declara, conforme a la pauta de la evaluación (Duoc UC, s.f.-a) y a la política institucional de uso de inteligencia artificial (Duoc UC, s.f.-b, https://bibliotecas.duoc.cl/ia), qué herramientas de IA se usaron en este informe y cómo se aplicaron. La declaración canónica del proyecto es `whitebox.md`, versionada en Git; este apartado la resume para la entrega y no la reemplaza (`whitebox.md:1-36`).
+
+**Tabla 25. Herramientas de IA declaradas por el proyecto y uso registrado** (`whitebox.md:7-14`).
+
+| Herramienta o modelo | Uso declarado |
+|---|---|
+| OpenCode | Entorno de trabajo y coordinación de agentes auxiliares |
+| Gentle AI | Asistente de análisis, implementación acotada y revisión de resultados |
+| GPT-6 Luna | Modelo principal en una de las sesiones de trabajo del proyecto |
+| Space Bunny (*stealth model free*) | Segundo modelo utilizado en esa misma sesión de trabajo |
+| Gentle Shell (Pi) | Entorno de trabajo actual: consola de agente, ejecución de comandos, edición de archivos y verificación sobre el repositorio |
+| DeepSeek V4.1 Flash (`deepseek-v4.1-flash`) | Modelo del entorno de trabajo en la etapa RA2 y en la actualización del documento de declaración |
+
+Los modelos del entorno no son los del producto: el asistente en ejecución usa `ministral-8b-latest` para chat y `mistral-embed` para embeddings, ambos configurables por variables de entorno (`whitebox.md:16-22`; `README.md:152-170`). La distinción importa porque los resultados de evaluación citados en este informe se obtuvieron con el proveedor del producto y no con el modelo del entorno de trabajo.
+
+**Cómo se aplicó.** La IA apoyó la redacción de la descripción técnica, la estructura del documento, las tablas, los pies de figura, el HTML de impresión y los scripts que generan las figuras, además de la revisión estática del código, el análisis de los resultados de evaluación ejecutados por el equipo y la actualización de la documentación del proyecto (`whitebox.md:26-34`). En esta entrega implementó además los tres notebooks por etapa y los scripts de verificación estructural del informe. La declaración del proyecto reconoce también el uso de agentes auxiliares de OpenCode en exploración y verificación (`whitebox.md:24`).
+
+**Qué no hizo la IA.** Las ideas, el análisis y las justificaciones técnicas de este informe son del equipo: la IA no definió el alcance, no eligió las métricas ni las recomendaciones, no ejecutó las corridas de evaluación —que el equipo realizó con sus propias credenciales— y no redactó las conclusiones ni las reflexiones individuales, que se entregan marcadas como «(redactar sin IA)». Los apartados que la pauta reserva al equipo —la justificación de decisiones de 2.d y las conclusiones— se entregan como compilación de evidencia con su redacción pendiente, no como texto terminado (Duoc UC, s.f.-a).
+
+**Validación.** Cada cifra se contrastó con `informe/hallazgos_trazabilidad.md` y con la salida de `scripts/analisis_trazas.py`, las figuras se regeneran de forma determinista con `scripts/generar_figuras.py` y las referencias se verificaron una por una. El documento de declaración registra un caso en que una inferencia de la IA sobre el umbral de abstención fue incorrecta y se corrigió al contrastarla con los puntajes registrados; se conserva porque muestra por qué una conclusión generada por IA debe contrastarse con la evidencia original (`whitebox.md:42`). La cita del uso de herramientas de IA sigue la guía de estilo APA (McAdoo, 2023) y la política institucional (Duoc UC, s.f.-b).
+
+## Referencias
+
+Amodei, D., Olah, C., Steinhardt, J., et al. (2016). *Concrete problems in AI safety* (arXiv:1606.06565). arXiv. https://arxiv.org/abs/1606.06565
+
+Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., & Thorne, A. (Eds.). (2018). *The site reliability workbook: Practical ways to implement SRE*. O'Reilly Media. https://sre.google/workbook/table-of-contents/
+
+Chen, J., Lin, H., Han, X., et al. (2023). *Benchmarking large language models in retrieval-augmented generation* (arXiv:2309.01431). arXiv. https://arxiv.org/abs/2309.01431
+
+Duoc UC. (s.f.-a). *Evaluación Final Transversal — ISY0101* [Instrucciones y pauta de evaluación]. Subdirección de Diseño Instruccional.
+
+Duoc UC. (s.f.-b). *Uso de inteligencia artificial*. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia
+
+LangChain. (s.f.). *LangChain documentation* [Software]. https://python.langchain.com
+
+LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3) [Documentación de software]. https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/
+
+Lewis, P., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. En *Advances in Neural Information Processing Systems* (NeurIPS).
+
+McAdoo, T. (2023, 7 de abril). *How to cite ChatGPT*. APA Style. https://apastyle.apa.org/blog/how-to-cite-chatgpt
+
+Mistral AI. (s.f.). *Models overview*. https://docs.mistral.ai/getting-started/models/models_overview/
+
+Ollama. (s.f.). *Ollama: Run Llama, Mistral, and other models locally*. https://ollama.com
+
+OpenTelemetry Authors. (s.f.). *Documentation*. OpenTelemetry. https://opentelemetry.io/docs/
+
+Pydantic. (s.f.). *Pydantic documentation* [Software]. https://docs.pydantic.dev
+
+SQLite. (s.f.). *SQLite documentation* [Software]. https://www.sqlite.org/docs.html
+
+Streamlit. (s.f.). *Streamlit documentation*. https://docs.streamlit.io/
+
+> **Nota sobre esta lista.** Las entradas de Amodei et al. (2016), Chen et al. (2023) y Lewis et al. (2020) conservan la lista de autores tal como quedó registrada en el informe de la EP1, que anota que APA 7 no admite «et al.» en la lista de referencias y que faltan volumen y páginas: quedan pendientes de completar antes de la entrega. Ollama (s.f.) se conserva como referencia histórica de la configuración local previa a la migración descrita en 2.d. La entrada de la pauta corresponde al documento del curso distribuido en AVA, disponible en el repositorio como `informe/EFT_ISY0101_Estudiante.pdf`.
