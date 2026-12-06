@@ -1,0 +1,357 @@
+# Informe técnico de la Evaluación Final Transversal: asistente documental y agente de soporte TecnoApoyo
+
+**Curso:** ISY0101, Ingeniería de Soluciones con IA
+
+**Institución:** Duoc UC
+
+**Carrera:** [Carrera]
+
+**Sección:** [Sección]
+
+**Docente:** [Docente]
+
+**Integrantes:** Ricardo Saavedra y Agustín Fernández
+
+**Entrega:** Evaluación Final Transversal · Diciembre de 2026
+
+**Repositorio:** https://github.com/risaavedraf/tecnoapoyo-rag-main
+
+> **Nota de alcance.** Este informe consolida la evidencia de las entregas parciales EP1, EP2 y EP3 del proyecto TecnoApoyo. Cada cifra cita el archivo o el informe donde está registrada, y cada afirmación sobre el comportamiento del sistema se apoya en el código versionado o en un artefacto de evaluación. Las conclusiones, las reflexiones individuales y la declaración de uso de inteligencia artificial se redactan al final y quedan marcadas como «redactar sin IA», conforme a la pauta (Duoc UC, s.f.). Los datos que no existen en el repositorio —carrera, sección y nombre del docente— quedan como marcador para que el equipo los complete antes de la entrega.
+
+## Índice
+
+- [1. Análisis del caso organizacional (IE4, IE8)](#1-análisis-del-caso-organizacional-ie4-ie8)
+  - [1.a Descripción del contexto, requerimientos y desafíos](#1a-descripción-del-contexto-requerimientos-y-desafíos)
+- [2. Diseño de la solución basada en LLM y RAG](#2-diseño-de-la-solución-basada-en-llm-y-rag)
+  - [2.a Formulación de prompts (IE1)](#2a-formulación-de-prompts-ie1)
+  - [2.b Implementación de pipelines RAG (IE2)](#2b-implementación-de-pipelines-rag-ie2)
+  - [2.c Diseño de arquitectura que integre LLMs, recuperación de información y control de contexto (IE3)](#2c-diseño-de-arquitectura-que-integre-llms-recuperación-de-información-y-control-de-contexto-ie3)
+  - [2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)](#2d-justificación-de-decisiones-de-diseño-y-elección-de-modelosherramientas-ie4)
+- [Referencias usadas en esta parte](#referencias-usadas-en-esta-parte)
+
+## 1. Análisis del caso organizacional (IE4, IE8)
+
+### 1.a Descripción del contexto, requerimientos y desafíos
+
+**Contexto del negocio.** TecnoApoyo es una pyme de reparación de computadores en Santiago, con manuales de procedimientos y preguntas frecuentes que se actualizan con regularidad. El personal de atención responde consultas fragmentadas sobre precios, garantías, mantenimiento, retiro a domicilio y plazos, y reproducir esa información de memoria produce tres problemas: inconsistencia entre ejecutivos, mezcla de versiones antiguas con las vigentes y riesgo legal o comercial al afirmar datos que la empresa no puede respaldar (`informe/informe_tecnico.md:41-53`).
+
+**Pregunta del problema (IE8).** El informe de la EP1 la formula así: «¿Cómo entregar respuestas consistentes y verificables a clientes de una pyme, restringiendo el sistema al conocimiento documentado y abstiniéndose en caso contrario?» (`informe/informe_tecnico.md:57-60`). De ella se derivan los tres requisitos funcionales que ordenan el proyecto (Tabla 1).
+
+**Tabla 1. Requisitos funcionales y criterio de éxito declarados en la EP1** (`informe/informe_tecnico.md:61-66`).
+
+| ID | Requisito | Criterio de éxito medible |
+|---|---|---|
+| RF1 | Responder consultas respaldadas por documentación | Revisión de la literatura que justifique RAG |
+| RF2 | Abstenerse cuando no hay evidencia suficiente | Especificidad de 100 % en consultas no cubiertas |
+| RF3 | Evidenciar el origen de cada respuesta (trazabilidad) | Cada respuesta reporta documentos y scores |
+
+**Flujo de soporte de punta a punta.** El análisis organizacional de la EP2 describe seis etapas encadenadas —recepción, diagnóstico, presupuesto, reparación, entrega y postventa—, cada una con decisiones propias y con un punto de apoyo explícito en el sistema (`informe/analisis_flujo_organizacional.md:22-194`). La Tabla 2 las resume.
+
+**Tabla 2. Etapas del flujo, decisiones críticas y apoyo del sistema** (`informe/analisis_flujo_organizacional.md:22-194`).
+
+| Etapa | Decisiones críticas de la etapa | Apoyo del sistema |
+|---|---|---|
+| Recepción | ¿Se recibe el equipo o se deriva? ¿Corresponde retiro a domicilio? ¿Se autoriza respaldo previo? ¿Qué prioridad tiene el caso? | `buscar_documentacion` para políticas; `crear_caso` con confirmación; `consultar_caso` y `listar_casos` para verificar el estado |
+| Diagnóstico | ¿La falla cubre garantía de fábrica o extendida? ¿Pieza original o alternativa? ¿Mantenimiento, actualización o reparación? | `buscar_documentacion`; `calcular_plazo` con `tipo_servicio=diagnostico`; `agregar_nota`; `actualizar_estado` |
+| Presupuesto | ¿Se requiere presupuesto formal? ¿Se aprueba y en qué plazo? ¿Cómo se paga? ¿Cambió el alcance? | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `actualizar_estado`. El agente no emite presupuestos ni fija precios |
+| Reparación | ¿Se respaldó antes de intervenir? ¿Aparece una pieza no presupuestada? ¿La reparación puede continuar? ¿Se escala? | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `escalar_a_humano` |
+| Entrega | ¿Está completo el pago? ¿Se devuelve y elimina el respaldo? ¿El cliente retira dentro de plazo? ¿Se cierra el caso? | `consultar_caso`; `actualizar_estado` a `cerrado` con confirmación; `buscar_documentacion` |
+| Postventa | ¿La falla está dentro de la garantía? ¿Cobra o reemplaza sin costo? ¿Se reconoce la boleta? ¿Se escala? ¿Se reabre el caso? | `buscar_documentacion`; `calcular_plazo`; `crear_caso` con categoría `garantia`; `escalar_a_humano`; `consultar_caso` |
+
+**Tareas cognitivas complejas.** Sobre ese flujo, el análisis identifica seis tareas que exigen juicio y no solo búsqueda de texto (`informe/analisis_flujo_organizacional.md:195-271`):
+
+1. **Recuperar la política vigente.** El conocimiento está fragmentado en 40 documentos con versiones y fechas, y varias políticas se solapan (`informe/analisis_flujo_organizacional.md:199`). La tarea exige localizar el documento correcto, distinguir la versión vigente y no completar vacíos con conocimiento general.
+2. **Clasificar el caso.** Asignar categoría, prioridad y procedimiento. Una misma consulta puede pertenecer a dos etapas y la prioridad depende de riesgo y contexto, no solo del texto; por eso el agente propone y la persona confirma.
+3. **Decidir el escalamiento.** Reconocer que la decisión excede la política o la evidencia disponible. La herramienta marca el caso como `escalado`, pero no decide cuándo usarla.
+4. **Calcular plazos.** Los plazos varían por servicio y se expresan en días hábiles; un modelo de lenguaje puede equivocarse al sumarlos, así que el cálculo es determinista y no pasa por el modelo.
+5. **Redactar la respuesta.** Convertir fragmentos y resultados de herramientas en una respuesta breve, en español y sin datos ausentes.
+6. **Decidir qué se escribe.** Crear un caso, anotar, cambiar de estado o escalar compromete al taller frente al cliente; la propuesta se separa de la autorización.
+
+**Frontera entre automatización y decisión humana.** El criterio declarado es que la automatización se queda con lo determinista, reversible o de solo lectura —recuperar, citar, calcular una fecha con una tabla, listar casos, proponer una acción y redactar un borrador—, y la persona conserva lo irreversible, económicamente vinculante o jurídicamente sensible: modificar el expediente, aprobar dinero, intervenir el equipo, reconocer una garantía fuera de regla y tratar datos personales (`informe/analisis_flujo_organizacional.md:302-310`). El diseño asume que el agente puede equivocarse y lo contiene con tres barreras que no dependen del comportamiento del modelo: el tope de pasos, el guard de abstención y la confirmación humana de escrituras (`informe/analisis_flujo_organizacional.md:312-315`).
+
+**Requerimientos y desafíos.** A los tres requisitos funcionales se suman los desafíos que la EP3 hizo explícitos: observar el comportamiento del sistema con métricas comparables, proteger las escrituras y los datos, y declarar los límites de escala que el proyecto no midió. La Tabla 3 los reúne con su estado registrado.
+
+**Tabla 3. Requerimientos y desafíos del proyecto, con su estado registrado.**
+
+| ID | Requerimiento o desafío | Formulación | Estado registrado y fuente |
+|---|---|---|---|
+| RF1 | Responder con documentación | Toda respuesta debe apoyarse en el corpus de procedimientos y preguntas frecuentes | Cumplido: acierto @3 de 100,0 % (31 de 31 consultas respondibles) en la corrida de 41 consultas (`informe/informe_tecnico.md:222-232`) |
+| RF2 | Abstenerse sin evidencia | Si no hay respaldo documental, el sistema se abstiene con una frase canónica | Cumplimiento parcial: especificidad de 90,0 %, 1 falso positivo sobre 10 consultas de abstención (`informe/informe_tecnico.md:222-232`); el umbral de 0,45 no llegó a activarse (`informe/informe_tecnico.md:213-215`) |
+| RF3 | Trazabilidad del origen | Cada respuesta informa documentos, versiones y scores | Cumplido: el motor expone `document_id`, título, tema, versión, fecha y score por fragmento (`informe/informe_tecnico.md:150-160`; `src/rag.py:244-276`) |
+| D1 | Observabilidad | Medir precisión, latencia, consistencia, errores y recursos sobre registros de ejecución reales | Implementada sobre 91 trazas: exactitud de abstención de 76,19 % y matriz 8/4/6/24 sobre 42 consultas evaluables; p50 de 20,580 s y p95 de 61,041 s (`informe/informe_tecnico_ep3.md:19-33`) |
+| D2 | Seguridad y uso responsable | Ninguna escritura sin autorización humana; identidad y datos del cliente bajo reglas explícitas | Implementada: el `Confirmador` se inyecta y no es un campo del esquema; la identidad solo se toma del mensaje del turno; las cadenas de la traza se depuran al ingresar (`informe/analisis_flujo_organizacional.md:260-270`; `src/agente.py:248-258`; `informe/informe_tecnico_ep3.md:37`) |
+| D3 | Escalabilidad | Sostener latencia y calidad bajo carga y concurrencia | No medida: «no se midió concurrencia, escalabilidad horizontal ni latencia bajo carga» (`informe/informe_tecnico_ep2.md:65`); el proveedor limitó la corrida a ~2 solicitudes por minuto (`informe/informe_tecnico_ep3.md:29`) |
+
+**Vacíos y supuestos declarados.** El flujo descrito se apoya en el corpus versionado: si una política cambia en la operación y el documento no se actualiza, el asistente seguirá citando la versión del corpus. El sistema no gestiona pagos, emisión de presupuestos ni logística de retiro; la tabla de plazos cubre ocho tipos de servicio y no modela feriados; la clasificación y el escalamiento son propuestas sujetas a confirmación; y la evaluación disponible mide el motor RAG sobre 41 consultas, no la calidad de las decisiones del agente (`informe/analisis_flujo_organizacional.md:334-348`).
+
+**Cómo se abordan estos desafíos en el informe.** La Tabla 4 traza cada desafío hacia el apartado que lo trata.
+
+**Tabla 4. Trazabilidad de los desafíos hacia los apartados del informe.**
+
+| Desafío | Apartado que lo aborda | Qué responde |
+|---|---|---|
+| RF1 responder con documentación | 2.a, 2.b y 3.a | La formulación del prompt fundamentado, el pipeline de recuperación y la herramienta `buscar_documentacion` que lo expone al agente |
+| RF2 abstenerse sin evidencia | 2.a, 2.b y 4.a | La regla de abstención con frase canónica, la frontera de dominio con el umbral de similitud y la medición de la precisión de abstención |
+| RF3 trazabilidad del origen | 2.b, 2.c y 4.b | Los metadatos por fragmento, la traza por turno y el análisis de los registros de ejecución |
+| D1 observabilidad | 2.c y 4.a-4.b | La capa lateral de trazas y las métricas de precisión, latencia, consistencia, errores y recursos |
+| D2 seguridad y uso responsable | 2.a, 2.d y 4.c | Las reglas de dominio en el prompt, la confirmación de escrituras y los protocolos de uso responsable |
+| D3 escalabilidad | 2.c, 4.b y 4.c | Los límites de la arquitectura, las recomendaciones de optimización y las limitaciones declaradas |
+
+## 2. Diseño de la solución basada en LLM y RAG
+
+### 2.a Formulación de prompts (IE1)
+
+El sistema usa cuatro plantillas de prompt con responsabilidades separadas: una para el motor documental, una para el bucle del agente, una para la síntesis del modo planificado y una para el contrato del planificador. Cada plantilla se ajusta a un requerimiento informacional distinto —fundamentar en fragmentos recuperados, abstenerse, obedecer el dominio o devolver un plan ejecutable— y ninguna de ellas depende de que el modelo «se porte bien»: las reglas se verifican en código antes o después de la llamada.
+
+**Prompt del motor documental (`PROMPT_FUNDAMENTADO`).** Es la plantilla que recibe el contexto recuperado y produce la respuesta final del asistente documental. Su extracto central (`src/rag.py:64-84`):
+
+```text
+Solo puedes responder usando la información del contexto recuperado a continuación. El contexto proviene de la documentación oficial de TecnoApoyo.
+
+<contexto>
+{context}
+</contexto>
+
+Reglas estrictas:
+1. Si el contexto contiene la respuesta o información suficiente para responder la intención de la pregunta, responde de forma breve, clara y en español, citando los datos del contexto.
+2. Solo debes abstenerte si el contexto NO contiene ninguna información relacionada con la pregunta (por ejemplo, estado de una orden de servicio, precios no documentados, opiniones o datos completamente fuera de alcance). Ante la duda, responde con la información disponible del contexto en lugar de abstenerte.
+3. Si te abstienes, responde EXACTAMENTE con la frase: "{frase_abstencion}"
+4. No inventes datos, precios ni políticas. No uses conocimiento general fuera del contexto.
+5. Responde solo la respuesta final, sin explicar tu proceso.
+```
+
+El marcador `{frase_abstencion}` no queda en el prompt: el módulo lo sustituye por la frase canónica del proyecto, «No tengo información suficiente en la documentación de TecnoApoyo para responder eso.» (`src/rag.py:46-48`, `:82-84`). La sustitución se hace con `replace` y no con una *f-string* porque las llaves `{context}` y `{question}` las resuelve `PromptTemplate` al construir la cadena.
+
+- **Rol.** Anclar la respuesta al contexto recuperado y fijar la salida exacta cuando no hay evidencia.
+- **Estructura y ajuste al requerimiento.** El contexto se delimita con la etiqueta `<contexto>` para que el modelo distinga instrucción de material recuperado. La regla 1 exige citar los datos del contexto; la regla 2 define la abstención por ausencia de información relacionada y sesga explícitamente hacia responder, lo que ataca la sobre-abstinencia observada en las primeras corridas (`informe/informe_tecnico.md:313-326`); la regla 3 entrega una frase literal que el código reconoce por prefijo, de modo que la abstención sea verificable y no una paráfrasis; la regla 4 prohíbe el conocimiento general; la regla 5 reduce la salida a la respuesta final, sin razonamiento visible.
+- **Dónde se usa.** `RAGEngine.consultar` la monta en un `PromptTemplate` y la ejecuta con `RetrievalQA` (`chain_type="stuff"`, `k=TOP_K=3`) sobre el índice FAISS (`src/rag.py:226-242`, `:278-337`).
+
+**Prompt de sistema del agente (`PROMPT_SISTEMA`).** Se compone de dos bloques: las reglas del bucle y de las herramientas (`_PROMPT_SISTEMA_BASE`) y las reglas de dominio (`REGLAS_DOMINIO`), que se interpolan al final (`src/agente.py:248-320`). Las reglas estrictas del primer bloque son (`src/agente.py:259-277`):
+
+```text
+Reglas estrictas:
+1. Ante preguntas sobre políticas, procedimientos, horarios, precios o garantías, busca primero en la documentación con buscar_documentacion.
+2. Si buscar_documentacion devuelve evidencia_suficiente en False, debes abstenerte: responde exactamente "No tengo información suficiente en la documentación de TecnoApoyo para responder eso." y no completes con conocimiento general.
+3. Cuando la evidencia alcance, responde en español, breve y claro, citando los datos de los documentos.
+4. Usa calcular_plazo para las fechas comprometidas en días hábiles; no calcules plazos por tu cuenta.
+5. Si una herramienta responde ok en False, explica el problema al usuario en vez de repetir la misma llamada.
+```
+
+Las reglas de dominio no describen el bucle sino el negocio, y valen para los dos modos porque el planificador importa la misma constante en lugar de copiar el texto (`src/agente.py:243-247`). Extracto de las que sostienen el control de seguridad (`src/agente.py:248-258`):
+
+```text
+2. Nunca enumeres casos, nombres, descripciones ni notas de otros clientes. Solo muestras los casos del cliente identificado en la sesión.
+3. Si no hay un cliente identificado, no consultes ni listes casos: pide al operador que identifique al cliente con /cliente <nombre> antes de seguir.
+4. Nunca inventes un procedimiento PROC-*: si la documentación no confirma el procedimiento asociado, deja procedimiento vacío en vez de suponerlo.
+6. La identidad solo se toma del nombre que la persona declara en el mensaje del turno actual. Nunca identifiques a un cliente con datos de memoria (un correo guardado, un nombre recordado) ni con el historial: nada de eso prueba quién es la persona que está escribiendo.
+```
+
+- **Rol.** Fijar la política de uso de herramientas del modo reactivo y el comportamiento de abstención del agente.
+- **Estructura y ajuste al requerimiento.** El prompt enumera las herramientas por familia (consulta, escritura, razonamiento, identificación, datos faltantes) en lugar de dejar que el modelo las descubra; declara que las escrituras solo se proponen; y traduce el veredicto numérico de la herramienta (`evidencia_suficiente=False`) a una obligación de abstención, con la misma frase canónica del motor. La separación entre reglas del bucle y reglas de dominio permite que el planificador reciba exactamente las mismas restricciones de negocio sin duplicarlas.
+- **Dónde se usa.** `AgenteTecnoApoyo` lo envía como mensaje de sistema en el modo reactivo y lo combina con `Historial reciente` y `Memoria relevante del usuario` (≤1500 y ≤400 caracteres respectivamente; `README.md:503-507`).
+
+**Prompts de síntesis y de conversación.** El modo planificado no reutiliza el prompt del bucle: redacta el texto final a partir de las salidas reales de las herramientas (`src/agente.py:287-301`):
+
+```text
+Responde al cliente de TecnoApoyo usando SOLO los resultados de las herramientas ejecutadas.
+
+Si los resultados no contienen información suficiente, responde exactamente: "{abstencion}"
+
+Objetivo del cliente: {objetivo}
+
+Resultados de las herramientas:
+{pasos}
+
+Respuesta final, breve y en español, sin explicar tu proceso.
+```
+
+`PROMPT_CONVERSACION` cubre el caso simétrico: un plan vacío, en el que no se ejecutó ninguna herramienta, con la instrucción de no inventar datos operativos y de derivar a la frase canónica si lo pedido exigía evidencia (`src/agente.py:303-318`).
+
+- **Rol.** Separar la decisión (el plan) de la redacción (la síntesis), para que el texto final se apoye en lo que devolvieron las herramientas y no en lo que el modelo recuerde.
+- **Estructura y ajuste al requerimiento.** La abstención viaja como argumento (`{abstencion}`) y no como copia del texto canónico: ninguna de las dos plantillas guarda una segunda redacción que pueda divergir de la del motor. El objetivo del cliente y los resultados de los pasos son las dos únicas entradas, y la instrucción final vuelve a cerrar el formato de salida.
+- **Dónde se usa.** `PROMPT_SINTESIS` al cerrar un plan con pasos ejecutados; `PROMPT_CONVERSACION` cuando el plan válido no tiene pasos.
+
+**Contrato del planificador (`PROMPT_SISTEMA_PLAN` y `EJEMPLO_PLAN_CANONICO`).** El planificador no recibe una lista de nombres de herramientas: cada una entra con su firma completa y la forma de su salida (`README.md:706-710`). El prompt exige un único objeto JSON y trae un ejemplo literal que el modelo puede copiar (`src/planificador.py:773-851`):
+
+```json
+{
+  "objetivo": "Informar el plazo de reparación del CASO-0007",
+  "reflexion": "El caso ya está identificado y el plazo depende de su fecha de creación y de la política vigente.",
+  "version": 1,
+  "pasos": [
+    {
+      "id": "p1",
+      "herramienta": "consultar_caso",
+      "argumentos": {"id_caso": "CASO-0007"},
+      "depende_de": [],
+      "criterio_exito": "Se obtuvo el caso con su fecha de creación."
+    },
+    {
+      "id": "p2",
+      "herramienta": "buscar_documentacion",
+      "argumentos": {"pregunta": "¿qué plazo de reparación fija la política?"},
+      "depende_de": [],
+      "criterio_exito": "Se obtuvo el plazo que fija la política."
+    },
+    {
+      "id": "p3",
+      "herramienta": "calcular_plazo",
+      "argumentos": {"tipo_servicio": "reparacion", "fecha_inicio": "{{p1.datos.fecha_creacion}}"},
+      "depende_de": ["p1"],
+      "criterio_exito": "Se obtuvo la fecha estimada de entrega."
+    }
+  ]
+}
+```
+
+El ejemplo es de solo lectura a propósito: terminaba en `agregar_nota` y el modelo copiaba esa escritura aunque el turno solo preguntara (`src/planificador.py:765-772`). Las reglas del contrato que hacen ejecutable el plan son, entre otras (`src/planificador.py:830-832`):
+
+```text
+10. Si el mensaje no requiere ninguna herramienta —un saludo, un agradecimiento o una pregunta sobre lo que puedes hacer— devuelve el plan vacío: {"objetivo": "...", "version": 1, "pasos": []}. Un plan vacío significa «respondo sin herramientas y sin inventar datos». No lo uses para consultas de casos, plazos, políticas, procedimientos, precios, garantías ni estado de equipos: esas exigen buscar_documentacion, una herramienta de caso o calcular_plazo. Ante la duda, planifica.
+
+11. Si para responder hace falta un dato que el mensaje del turno no trae y que tampoco está en el contexto disponible (por ejemplo el nombre del cliente, el id del caso o una fecha), devuelve un plan de UN SOLO paso con la herramienta pedir_datos y escribe una pregunta breve y concreta en `pregunta`. Ese plan no incluye ninguna otra herramienta: el turno termina mostrando esa pregunta al usuario.
+
+12. Incluye `reflexion`: una o dos frases que expliquen por qué este plan y no otro. No repitas el objetivo ni inventes datos operativos; es la justificación que el operador ve junto al plan.
+```
+
+- **Rol.** Convertir una consulta en un plan verificable, con pasos, dependencias y criterio de éxito, antes de ejecutar cualquier herramienta.
+- **Estructura y ajuste al requerimiento.** El contrato fija el vocabulario (ids `p1…pN`, identificadores `CASO-NNNN` y `PROC-NNN`, tipos de servicio de `PLAZOS_HABILES`), declara los placeholders y su dependencia obligatoria y separa explícitamente los casos que no admiten plan vacío ni `pedir_datos`. El ejemplo canónico existe porque los fallos dominantes de la evaluación real —placeholders sin `depende_de`, JSON con comillas simples o envuelto en markdown, ids mal formados— caen cuando el prompt trae un objeto exacto que copiar (`src/planificador.py:757-765`). y cuando el JSON no pasa la validación se reintenta con `PROMPT_REINTENTO`, que devuelve los errores concretos (`src/planificador.py:852-856`). Un plan de un solo `pedir_datos` no llega a la síntesis: el agente devuelve la pregunta tal cual y ahorra una segunda llamada al modelo (`README.md:700-704`).
+- **Dónde se usa.** `src/planificador.py` para el modo planificado; la validación posterior (`validar_plan`) es determinista y del proyecto, no del framework (`informe/informe_tecnico_ep2.md:65-67`).
+
+**Composición del contexto en el prompt.** El agente arma el prompt de sistema con dos bloques ordenados: `Historial reciente:` —el corto plazo recortado a 1500 caracteres, conservando la cola— y `Memoria relevante del usuario:` —los hechos seleccionados, con un tope de 400 caracteres—. El planificador recibe el mismo contexto, y sin memoria el prompt queda igual que antes (`README.md:498-507`; `informe/informe_tecnico_ep2.md:73-81`).
+
+**Tabla 5. Resumen de las plantillas de prompt.**
+
+| Prompt | Finalidad | Elementos ajustables | Dónde se usa |
+|---|---|---|---|
+| `PROMPT_FUNDAMENTADO` (`src/rag.py:64-84`) | Responder solo con el contexto recuperado y fijar la frase de abstención | Bloque `<contexto>`; reglas 1-5; frase canónica sustituida en tiempo de construcción | Motor documental: `RAGEngine.consultar` con `RetrievalQA` (`chain_type="stuff"`, k=3) |
+| `PROMPT_SISTEMA` (`src/agente.py:248-320`) | Política de herramientas, abstención por `evidencia_suficiente` y reglas de dominio | Reglas 1-5 del bucle; lista de herramientas por familia; siete reglas de dominio; contexto de historial y memoria | Modo reactivo; `REGLAS_DOMINIO` se reutiliza en el planificador |
+| `PROMPT_SINTESIS` (`src/agente.py:287-301`) | Redactar la respuesta final a partir de las salidas de las herramientas | Frase de abstención como argumento; objetivo; bloque de resultados | Cierre del modo planificado con pasos ejecutados |
+| `PROMPT_CONVERSACION` (`src/agente.py:303-318`) | Responder un turno que no necesita herramientas, sin inventar datos operativos | Instrucción de no inventar; derivación a la frase canónica | Turno con plan vacío |
+| `PROMPT_SISTEMA_PLAN` + `EJEMPLO_PLAN_CANONICO` (`src/planificador.py:773-851`) | Obtener un plan JSON válido, con dependencias y criterios de éxito | `max_pasos`; catálogo de herramientas y plazos; regla del cliente identificado; reglas de dominio; ejemplo canónico | `src/planificador.py`; reintento con `PROMPT_REINTENTO` |
+
+### 2.b Implementación de pipelines RAG (IE2)
+
+El pipeline de recuperación se construyó en la EP1 y no se reescribió en las etapas siguientes: el agente lo expone como herramienta, de modo que la recuperación y el umbral siguen siendo los del motor (`informe/informe_tecnico_ep2.md:11-13`). El recorrido tiene seis estaciones: ingesta del corpus, chunking, embeddings, índice vectorial, recuperación y respuesta fundamentada.
+
+**Ingesta.** `scripts/build_index.py` lee todos los `.md` de las carpetas de procedimientos y de preguntas frecuentes y construye un registro por documento con `source`, `document_id`, `titulo`, `version`, `tema` y `fecha`; los procedimientos aportan sus metadatos desde el encabezado y las FAQ usan valores fijos (`scripts/build_index.py:34-79`). El corpus es sintético y coherente entre fuentes: 10 procedimientos (PROC-001 a PROC-010) y 30 preguntas frecuentes (FAQ-001 a FAQ-030) en Markdown (`informe/informe_tecnico.md:150-155`).
+
+**Chunking.** `dividir` aplica *chunking* adaptativo: si el texto no supera 1,5 veces el tamaño del chunk se conserva entero —así las FAQ no se separan de su pregunta— y solo se parte con `RecursiveCharacterTextSplitter` cuando excede ese umbral, con separadores por párrafo, línea, oración, palabra y carácter (`scripts/build_index.py:85-99`). La configuración se eligió comparando tres alternativas y midiendo la longitud media de los fragmentos (Tabla 6).
+
+**Tabla 6. Configuraciones de chunking comparadas en la EP1** (`informe/informe_tecnico.md:185-191`).
+
+| Configuración | Chunks | Longitud media (caracteres) | Observación registrada |
+|---|---:|---:|---|
+| 200 caracteres, overlap 20 | 78 | 176,6 | FAQ enteras |
+| 350 caracteres, overlap 50 | 60 | 230,9 | Divisibles al 1,5x |
+| 500 caracteres, overlap 75 | 42 | 328,6 | Poca granularidad |
+
+Se seleccionó 200/20 con *chunking* adaptativo porque su longitud media (176,6 caracteres) es la más cercana al objetivo de 200; el número de chunks se reporta como dato descriptivo y no fue criterio de selección. La calidad de recuperación **no** se comparó entre configuraciones: las métricas de la Tabla 7 corresponden a esta configuración y extender el análisis a las otras dos quedó como trabajo futuro (`informe/informe_tecnico.md:193-203`).
+
+**Embeddings e índice.** `construir_indice` genera vectores con `mistral-embed` (1024 dimensiones) contra el endpoint compatible con OpenAI y arma un índice FAISS con los metadatos de origen por fragmento, que se guarda en disco junto con un resumen del índice (`scripts/build_index.py:134-174`; `informe/informe_tecnico.md:25-27`, `:156-160`). El índice queda atado al modelo de embeddings: si cambia el modelo, hay que reconstruirlo (`README.md:161`).
+
+**Recuperación.** `RAGEngine.recuperar` aplica primero la frontera de dominio: si la pregunta nombra un producto que el corpus no documenta, devuelve una lista vacía sin consultar el índice, para que un score alto de vocabulario genérico no se confunda con evidencia (`src/rag.py:244-276`, `:110-142`). Si la consulta está en alcance, recupera los `k` fragmentos más parecidos con `similarity_search_with_relevance_scores` y devuelve, por cada uno, texto, `score` redondeado a cuatro decimales, `document_id`, `titulo`, `tema`, `version` y `fecha`.
+
+**Respuesta fundamentada.** `RAGEngine.consultar` calcula `mejor_score` y, si no hay fragmentos o el puntaje queda bajo `UMBRAL_ABSTENCION` (0,45 por defecto), responde la frase canónica sin invocar al modelo y con cero tokens. Si hay evidencia, ejecuta `RetrievalQA` con `PROMPT_FUNDAMENTADO` y contabiliza tokens de entrada y salida; un fallo del proveedor se aísla en una respuesta de error con `abstencion=False` para no falsear la etiqueta de abstención (`src/rag.py:278-337`). El resultado conserva documentos recuperados, latencia y tokens, que es lo que alimenta la trazabilidad del requisito RF3.
+
+**Métricas del pipeline.** La evaluación de la EP1 usó 41 consultas etiquetadas: 31 respondibles —preguntas directas y reformulaciones semánticas, cada una con todos los documentos que la responden— y 10 de abstención —estado de una orden, servicios no ofrecidos, datos no públicos y temas fuera de dominio— (`informe/informe_tecnico.md:165-180`). Los resultados de la corrida se resumen en la Tabla 7 y en la matriz de la Tabla 8.
+
+**Tabla 7. Resultado de la evaluación del motor RAG, corrida del 9 de noviembre de 2026** (`informe/informe_tecnico.md:220-232`).
+
+| Métrica | Valor |
+|---|---:|
+| Exactitud | 92,7 % |
+| Precisión | 96,7 % |
+| Sensibilidad | 93,5 % |
+| Especificidad | 90,0 % |
+| Acierto @3 | 100,0 % (31 de 31 consultas respondibles) |
+| Latencia promedio por consulta | 2,06 s |
+| Latencia máxima observada | 3,29 s |
+| Tiempo total de la prueba | 1.284,4 s (41 consultas) |
+| Consultas con error del proveedor | 0 |
+
+**Tabla 8. Matriz de confusión de la misma corrida** (`informe/informe_tecnico.md:242-247`).
+
+| | Responde | Abstiene |
+|---|---:|---:|
+| **Debía responder** | 29 (TP) | 2 (FN) |
+| **Debía abstenerse** | 1 (FP) | 9 (TN) |
+
+El umbral de 0,45 informado no se activó en ninguna de las 39 consultas que llegaron a la recuperación, cuyos puntajes se sitúan entre 0,5746 y 0,8673; las otras 2 las cortó la frontera de dominio antes de buscar. Por eso las métricas describen la capa de generación y la frontera de dominio, no el corte numérico (`informe/informe_tecnico.md:213-217`, `:328-336`). La evidencia completa de la corrida, el reporte de chunking, el dataset y el manifiesto del índice están inventariados en el Anexo A del informe de la EP1 (`informe/informe_tecnico.md:547-560`).
+
+**Fuentes que combina el pipeline (brecha declarada).** La pauta menciona fuentes internas y externas. Este pipeline usa **solo fuentes internas**: los 40 documentos de procedimientos y preguntas frecuentes que el equipo versiona en el repositorio, sin conectores a sistemas corporativos, sin web y sin API externa de conocimiento. La única dependencia externa es el proveedor de modelos —chat y embeddings—, que no aporta conocimiento al corpus sino que transforma y redacta (`informe/informe_tecnico.md:150-160`; `scripts/build_index.py:34-79`). La integración con fuentes externas no está implementada: el trabajo futuro registrado propone migrar el corpus a documentación real, no incorporar fuentes externas (`informe/informe_tecnico.md:473-483`).
+
+### 2.c Diseño de arquitectura que integre LLMs, recuperación de información y control de contexto (IE3)
+
+La arquitectura tiene cuatro capas —consola, agente, herramientas y persistencia— y un proveedor de modelos compartido. El agente no reemplaza al motor RAG: lo expone como herramienta `buscar_documentacion`, de modo que la recuperación y el umbral de abstención siguen siendo los del motor y el comportamiento documental no se duplica (`informe/informe_tecnico_ep2.md:11-13`). La Figura 1 muestra las capas, los dos modos de ejecución y la capa lateral de observabilidad.
+
+![Arquitectura de la solución TecnoApoyo](figuras/arquitectura_eft.svg)
+
+**Consola y sesión.** La consola construye el motor, la memoria y el agente con las herramientas cableadas al repositorio de casos; ofrece comandos, el cambio de modo con `/modo`, la confirmación de escrituras y la carga y el guardado de sesiones (`informe/informe_tecnico_ep2.md:11-19`; `README.md:54-74`).
+
+**Agente y modos.** Dos modos comparten herramientas y memoria. El **reactivo** deja que el modelo encadene llamadas con `bind_tools` hasta responder o agotar `AGENTE_MAX_PASOS`; el **planificado** obtiene un plan JSON, lo valida, lo ejecuta en orden topológico y sintetiza, con un tope global de 6 pasos y 1 re-planificación (`informe/informe_tecnico_ep2.md:11-19`, `:109-113`). El modo se fija con `AGENTE_MODO` o con `/modo`.
+
+**Herramientas.** Diez herramientas en tres familias más `recordar`: consulta (`buscar_documentacion`, `consultar_caso`, `listar_casos`), escritura (`crear_caso`, `agregar_nota`, `actualizar_estado`, `escalar_a_humano`) y razonamiento (`calcular_plazo`, `pedir_datos`, `identificar_cliente`). Los contratos son esquemas Pydantic con `extra="forbid"` y la confirmación de escritura es una función inyectada, no un campo del esquema (`informe/informe_tecnico_ep2.md:21-33`; Pydantic, s.f.).
+
+**Memoria y control de contexto.** El corto plazo admite tres estrategias —`buffer`, `ventana` (por defecto, 6 turnos) y `resumen`— y el largo plazo persiste hechos, sesiones y turnos en SQLite (`informe/informe_tecnico_ep2.md:73-83`; SQLite, s.f.). El control de contexto es explícito y acotado: el prompt recibe el historial recortado a 1500 caracteres y los hechos relevantes con un tope de 400 caracteres, y el planificador recibe el mismo contexto junto con la firma completa de cada herramienta (`README.md:498-507`, `:706-710`). La selección de hechos es léxica y su límite está declarado (`informe/informe_tecnico_ep2.md:101-105`).
+
+**Persistencia del conocimiento y de los casos.** El conocimiento vive en un índice FAISS con metadatos de origen, construido con `mistral-embed` y consultado con `k=3`; los casos viven en SQLite con identificadores `CASO-NNNN` y solo cambian tras una confirmación humana (`informe/informe_tecnico_ep2.md:11-19`; LangChain Community, s.f.).
+
+**Proveedor de modelos.** Chat y embeddings se resuelven contra un endpoint compatible con OpenAI; el producto usa `ministral-8b-latest` para chat y `mistral-embed` para embeddings, con temperatura 0,1, timeout de 60 s y un reintento ante 429, 5xx o timeout (`README.md:152-170`; Mistral AI, s.f.). El proveedor es intercambiable por configuración, salvo el índice, que queda atado al modelo de embeddings.
+
+**Observabilidad como capa lateral.** Cada turno deja una traza JSONL con identidad `trace_id` propagada a cada paso, `timestamp`, modo, modelo, pregunta, respuesta, plan, pasos con herramienta, argumentos, `ok`, error y duración, más tokens, latencia, abstención y error de turno; `/stats` y `/trazas` agregan y listan esas trazas sin volver a llamar al proveedor (`informe/informe_tecnico_ep3.md:17-19`; `docs/observabilidad.md:148-152`). La idea de un identificador propagado a cada paso sigue el modelo de trazas y spans de OpenTelemetry (OpenTelemetry Authors, s.f.), y el dashboard lee las mismas métricas sobre una capa de datos única para que el informe y la aplicación no publiquen dos números distintos (Streamlit, s.f.; `informe/informe_tecnico_ep3.md:54-63`).
+
+### 2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)
+
+Las decisiones de esta sección están tomadas y documentadas por el equipo en las entregas anteriores. Este apartado las compila con su evidencia y su riesgo declarado, y deja la redacción de la justificación en palabras propias como marcador, porque la pauta prohíbe que la IA redacte justificaciones técnicas (Duoc UC, s.f.).
+
+**D1. Framework de orquestación: LangChain con *function calling* nativo.** El bucle del agente usa `llm.bind_tools(...)` y esquemas Pydantic 2, sobre un endpoint compatible con OpenAI (LangChain, s.f.; Pydantic, s.f.). El equipo descartó CrewAI por una decisión de alcance: el objetivo era mejorar el asistente que ya existía, y adoptar otro framework habría implicado reescribir el motor RAG ya evaluado; la elección de LangChain responde a que era el framework con el que el proyecto ya trabajaba y a que `bind_tools` da *function calling* nativo sin parsear el texto del modelo (`informe/informe_tecnico_ep2.md:59-67`). La sonda con `ministral-8b-latest` devolvió dos `tool_calls` nativas con argumentos correctos, lo que confirma el soporte del proveedor y no la estabilidad de la selección (`informe/informe_tecnico_ep2.md:61`; `whitebox.md:152-154`). El registro de alternativas —*parsing* textual tipo ReAct, *fallback* al pipeline de un paso, CrewAI como demo aislada, Haystack o AutoGen, trazas con LangSmith— está inventariado en `odd/dossier-justificaciones.md:84-102`, que además advierte que no existe comparación medida entre frameworks.
+
+**D2. Selección léxica de hechos de memoria frente a recuperación semántica.** `MemoriaLargoPlazo.hechos_relevantes` normaliza la consulta, descarta palabras vacías y puntúa cuántas palabras aparecen en la clave o el valor del hecho, con desempate por recencia y caída a recencia pura cuando no hay coincidencias (`informe/informe_tecnico_ep2.md:101-105`). El equipo registra que la decisión no se planificó: al principio no se consideró la alternativa semántica porque la recuperación documental resolvía los casos que se estaban midiendo; al evaluar el costo, el obstáculo no era el *embedding* sino que cada solicitud adicional se paga contra el límite de dos por minuto del proveedor, y el beneficio no estaba demostrado porque no se midió pérdida de recuperación en las tareas del conjunto (`informe/informe_tecnico_ep2.md:105`). El límite se documenta en lugar de corregirse y no existe métrica de *recall* de selección de hechos (`whitebox.md:166-172`).
+
+**D3. Dos modos, presupuesto de 6 pasos y 1 re-plan.** El agente conserva los dos modos porque el encargo pedía dos comportamientos comparables sobre el mismo conjunto de tareas, no porque el planificado rinda mejor: en la medición el reactivo resolvió 23 de 23 tareas y el planificado 20 de 23 (`informe/informe_tecnico_ep2.md:132`). El valor del planificado está en el orden que impone un plan explícito y en el manejo de dependencias; el costo son los tres contratos que no completó —T07, T19 y T21—, que el equipo considera defectos pendientes y no un costo asumido del diseño (`informe/informe_tecnico_ep2.md:132`). El presupuesto de 6 pasos y 1 re-plan no se calibró experimentalmente: surgió mientras se ajustaba el sistema para que el modo planificado funcionara, y la hipótesis —no medida— es que el límite principal no es el presupuesto sino la capacidad del modelo para tareas agénticas (`informe/informe_tecnico_ep2.md:134`; `src/config.py:150-151`). Tampoco se ejecutó la comparación entre modos: el script existe y no hay artefacto de corrida (`whitebox.md:148-151`).
+
+**D4. Modelos y herramientas por configuración.** El producto usa `ministral-8b-latest` para chat y `mistral-embed` para embeddings, con `TOP_K=3`, `UMBRAL_ABSTENCION=0.45` y `TEMPERATURA=0.1` por defecto (`README.md:152-170`; Mistral AI, s.f.). La portabilidad está medida: la migración de la EP1 cambió endpoint, clave e identificadores de modelo sin tocar el grafo LangChain ni el índice FAISS (`informe/informe_tecnico.md:122-126`). El índice, en cambio, no es portable por configuración: si cambia el modelo de embeddings hay que reconstruirlo (`README.md:161`).
+
+**D5. Costo de inferencia como estimación referencial.** El informe de la EP1 estima el costo de generación de la corrida de 41 consultas: 15.961 tokens de entrada y 1.722 de salida, valorizados con tarifas de referencia de 145 CLP/M y 580 CLP/M, dan $3,31 CLP —≈ $3 CLP redondeado— y ≈389 tokens de entrada por consulta. La estimación excluye los *embeddings* y no es una facturación del proveedor (`informe/informe_tecnico.md:387-406`). En la corrida de 23 tareas del agente, el costo estimado fue de US$ 0,020186 en reactivo y US$ 0,016010 en planificado (`informe/informe_tecnico_ep2.md:113-130`). El costo operativo que más afectó al proyecto fue otro: el límite de dos solicitudes por minuto del proveedor, registrado en las corridas como `solicitudes_por_minuto: 2.0`, que obligó a espaciar la evaluación y a tratar el 429 como condición esperada (`informe/informe_tecnico_ep2.md:69`).
+
+**Tabla 9. Trazabilidad de las justificaciones.**
+
+| Decisión | Fuente principal | Sección o líneas | Qué queda registrado |
+|---|---|---|---|
+| D1 Framework y *function calling* | `informe/informe_tecnico_ep2.md` | §3 (líneas 59-67) | Motivo de la elección y descarte de CrewAI por alcance |
+| D1 Alternativas inventariadas | `odd/dossier-justificaciones.md` | §1.2 (líneas 84-102) | Ocho alternativas con su estado; sin comparación medida |
+| D1 Sonda de *tool calling* | `whitebox.md` | «Verificación» (líneas 152-154) | Confirma soporte del proveedor, no estabilidad de selección |
+| D2 Selección léxica de hechos | `informe/informe_tecnico_ep2.md` | §5 (líneas 101-105) | Mecanismo, límite declarado y razones registradas |
+| D2 Riesgo aceptado | `whitebox.md` | «Riesgos abiertos» (línea 166 y siguientes) | Falta de recuperación semántica y de métrica de *recall* |
+| D3 Dos modos y presupuesto | `informe/informe_tecnico_ep2.md` | §6 (líneas 109-134) | Por qué se conservan los dos modos, resultado 23/23 frente a 20/23 y presupuesto sin calibrar |
+| D3 Evidencia de la medición | `informe/informe_tecnico_ep2.md` | Tabla 2 (§6, líneas 113-130) | Selección, argumentos, abstención, tokens, latencia y costo por modo |
+| D4 Modelos y valores por defecto | `README.md` | «Configuración» (líneas 143-170) | Variables, valores por defecto y dependencia del índice respecto del *embedding* |
+| D4 Portabilidad medida | `informe/informe_tecnico.md` | §7 (líneas 122-126) | Migración sin cambios en el grafo ni en el índice |
+| D5 Costo de inferencia | `informe/informe_tecnico.md` | §6.3 (líneas 387-406) | Tokens, tarifas de referencia, resultado y alcance de la estimación |
+
+> **Justificación del equipo (redactar sin IA).**
+>
+> [Espacio reservado. Redactar en palabras propias la justificación de D1 a D5 a partir de las fuentes de la Tabla 9, y validar cada fila: el resumen de este apartado es una compilación de lo ya registrado, no la justificación que exige la pauta.]
+
+### Referencias usadas en esta parte
+
+Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., & Thorne, A. (Eds.). (2018). *The site reliability workbook: Practical ways to implement SRE*. O'Reilly Media. https://sre.google/workbook/table-of-contents/
+
+Duoc UC. (s.f.). *Uso de inteligencia artificial*. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia
+
+LangChain. (s.f.). *LangChain documentation* [Software]. https://python.langchain.com
+
+LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3) [Documentación de software]. https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/
+
+Mistral AI. (s.f.). *Models overview*. https://docs.mistral.ai/getting-started/models/models_overview/
+
+OpenTelemetry Authors. (s.f.). *Documentation*. OpenTelemetry. https://opentelemetry.io/docs/
+
+Pydantic. (s.f.). *Pydantic documentation* [Software]. https://docs.pydantic.dev
+
+SQLite. (s.f.). *SQLite documentation* [Software]. https://www.sqlite.org/docs.html
+
+Streamlit. (s.f.). *Streamlit documentation*. https://docs.streamlit.io/
+
+<!-- T3 continúa aquí: apartado 3 -->
