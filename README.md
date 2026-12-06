@@ -1025,6 +1025,14 @@ La arquitectura completa —esquema de la traza y su contrato aditivo,
 definiciones de cada métrica, pipeline y diseño de los escenarios— está en
 [docs/observabilidad.md](docs/observabilidad.md).
 
+## Notebooks Colab (EFT)
+
+- [notebooks/EP1_pipeline_rag.ipynb](notebooks/EP1_pipeline_rag.ipynb): corpus sintético, índice FAISS, recuperación con score y prompts del motor.
+- [notebooks/EP2_agente_funcional.ipynb](notebooks/EP2_agente_funcional.ipynb): herramientas, memoria y planificación del agente.
+- [notebooks/EP3_observabilidad_seguridad.ipynb](notebooks/EP3_observabilidad_seguridad.ipynb): métricas, análisis de trazas y escenarios de variabilidad.
+
+Local: `jupyter nbconvert --execute --inplace notebooks/<notebook>.ipynb` desde la raíz del proyecto. En Colab: abrir el notebook desde GitHub y crear el secreto `LLM_API_KEY` en el panel de secretos antes de ejecutarlo.
+
 ## EP3: observabilidad y dashboard
 
 La EP3 mide al agente sobre 42 escenarios con variabilidad de datos y publica
