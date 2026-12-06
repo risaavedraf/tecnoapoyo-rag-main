@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620"
+     font-family="Segoe UI, Calibri, sans-serif" role="img" aria-labelledby="titulo descripcion">
+  <title id="titulo">Arquitectura de la solución TecnoApoyo</title>
+  <desc id="descripcion">Capas de un turno: consola y sesión, agente con modos reactivo y planificado,
+    herramientas de consulta, escritura y razonamiento, memoria de corto y de largo plazo, motor RAG con
+    índice FAISS y prompts, casos en SQLite y proveedor de modelos Mistral. La observabilidad registra una
+    traza JSONL por turno como capa lateral.</desc>
+
+  <defs>
+    <marker id="flecha" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto">
+      <path d="M0,0 L9,3.5 L0,7 Z" fill="#3e4c59"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="620" fill="#ffffff"/>
+
+  <text x="40" y="36" font-size="18" font-weight="600" fill="#1f2933">Arquitectura de la solución TecnoApoyo</text>
+  <text x="40" y="56" font-size="11.5" fill="#52606d">Capas de un turno y observabilidad lateral</text>
+
+  <!-- ===================== Consola ===================== -->
+  <rect x="40" y="76" width="620" height="58" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="56" y="104" font-size="14" font-weight="600" fill="#1f2933">Consola y sesión (src/app.py)</text>
+  <text x="56" y="122" font-size="11.5" fill="#4b5563">comandos · /modo · confirmación s/n · /guardar · sesiones</text>
+
+  <!-- ===================== Agente ===================== -->
+  <rect x="40" y="164" width="620" height="96" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="56" y="190" font-size="14" font-weight="600" fill="#1f2933">Agente (src/agente.py)</text>
+  <text x="56" y="207" font-size="11.5" fill="#4b5563">prompt = sistema + historial + memoria · guardas deterministas</text>
+  <rect x="56" y="215" width="280" height="36" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="68" y="238" font-size="12" fill="#1f2933">Reactivo · modelo.bind_tools</text>
+  <rect x="352" y="215" width="292" height="36" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="364" y="238" font-size="12" fill="#1f2933">Planificado · plan JSON validado</text>
+
+  <!-- ===================== Herramientas y memoria ===================== -->
+  <rect x="40" y="290" width="460" height="104" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="56" y="316" font-size="14" font-weight="600" fill="#1f2933">Herramientas (src/herramientas.py)</text>
+  <text x="56" y="332" font-size="11" fill="#4b5563">contratos Pydantic · extra=forbid</text>
+  <rect x="56" y="342" width="130" height="42" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="66" y="359" font-size="12" font-weight="600" fill="#1f2933">Consulta</text>
+  <text x="66" y="375" font-size="9.5" fill="#4b5563">doc · casos</text>
+  <rect x="196" y="342" width="130" height="42" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="206" y="359" font-size="12" font-weight="600" fill="#1f2933">Escritura</text>
+  <text x="206" y="375" font-size="9.5" fill="#4b5563">con confirmación</text>
+  <rect x="336" y="342" width="148" height="42" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="346" y="359" font-size="12" font-weight="600" fill="#1f2933">Razonamiento</text>
+  <text x="346" y="375" font-size="9.5" fill="#4b5563">plazos · pedir_datos</text>
+
+  <rect x="516" y="290" width="144" height="104" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="530" y="316" font-size="13" font-weight="600" fill="#1f2933">Memoria</text>
+  <text x="530" y="332" font-size="11" fill="#4b5563">corto plazo</text>
+  <text x="530" y="346" font-size="9.5" fill="#4b5563">ventana de 6 turnos</text>
+  <text x="530" y="364" font-size="11" fill="#4b5563">largo plazo: SQLite</text>
+  <text x="530" y="378" font-size="9.5" fill="#4b5563">hechos · sesiones</text>
+
+  <!-- ===================== Datos ===================== -->
+  <rect x="40" y="428" width="210" height="96" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="54" y="454" font-size="14" font-weight="600" fill="#1f2933">RAG (src/rag.py)</text>
+  <text x="54" y="472" font-size="11" fill="#4b5563">índice FAISS · k=3</text>
+  <text x="54" y="488" font-size="11" fill="#4b5563">prompts fundamentados</text>
+  <text x="54" y="504" font-size="11" fill="#4b5563">umbral 0,45</text>
+
+  <rect x="266" y="428" width="210" height="96" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="280" y="454" font-size="14" font-weight="600" fill="#1f2933">Casos (src/casos.py)</text>
+  <text x="280" y="472" font-size="11" fill="#4b5563">SQLite · CASO-NNNN</text>
+  <text x="280" y="488" font-size="11" fill="#4b5563">estado y notas</text>
+  <text x="280" y="504" font-size="11" fill="#4b5563">escrituras confirmadas</text>
+
+  <rect x="516" y="428" width="144" height="96" rx="10" fill="#f5f7fa" stroke="#8b9bb0" stroke-width="1.4"/>
+  <text x="530" y="454" font-size="13" font-weight="600" fill="#1f2933">SQLite</text>
+  <text x="530" y="472" font-size="11" fill="#4b5563">memoria durable</text>
+  <text x="530" y="488" font-size="11" fill="#4b5563">hechos · sesiones</text>
+  <text x="530" y="504" font-size="11" fill="#4b5563">turnos</text>
+
+  <!-- ===================== Proveedor ===================== -->
+  <rect x="40" y="556" width="620" height="48" rx="10" fill="#eef2f7" stroke="#7f8ea3" stroke-width="1.6"/>
+  <text x="56" y="576" font-size="14" font-weight="600" fill="#1f2933">Proveedor LLM: Mistral (endpoint compatible con OpenAI)</text>
+  <text x="56" y="594" font-size="11.5" fill="#4b5563">ministral-8b-latest (chat) · mistral-embed (embeddings)</text>
+
+  <!-- ===================== Observabilidad (capa lateral) ===================== -->
+  <rect x="724" y="164" width="236" height="360" rx="10" fill="#f4f7f4" stroke="#9bb39b" stroke-width="1.4"/>
+  <text x="740" y="192" font-size="14" font-weight="600" fill="#1f2933">Observabilidad</text>
+  <text x="740" y="208" font-size="10" fill="#52606d">src/observabilidad.py</text>
+
+  <rect x="740" y="220" width="204" height="52" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="752" y="240" font-size="11.5" font-weight="600" fill="#1f2933">Traza por turno</text>
+  <text x="752" y="258" font-size="9.5" fill="#4b5563">trace_id · modo · modelo</text>
+
+  <rect x="740" y="284" width="204" height="52" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="752" y="304" font-size="11.5" font-weight="600" fill="#1f2933">Traza por paso</text>
+  <text x="752" y="322" font-size="9.5" fill="#4b5563">herramienta · ok · duración</text>
+
+  <rect x="740" y="348" width="204" height="52" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="752" y="368" font-size="11.5" font-weight="600" fill="#1f2933">Métricas agregadas</text>
+  <text x="752" y="386" font-size="9.5" fill="#4b5563">latencia · errores · recursos</text>
+
+  <rect x="740" y="412" width="204" height="52" rx="7" fill="#ffffff" stroke="#b9c4d2" stroke-width="1.1"/>
+  <text x="752" y="432" font-size="11.5" font-weight="600" fill="#1f2933">Dashboard Streamlit</text>
+  <text x="752" y="450" font-size="9.5" fill="#4b5563">lee las mismas métricas</text>
+
+  <text x="740" y="490" font-size="9.5" fill="#52606d">Cada turno escribe su traza en un</text>
+  <text x="740" y="504" font-size="9.5" fill="#52606d">archivo diario; el análisis lo lee</text>
+  <text x="740" y="518" font-size="9.5" fill="#52606d">sin volver a llamar al proveedor.</text>
+
+  <!-- ===================== Flujo ===================== -->
+  <line x1="300" y1="134" x2="300" y2="160" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="308" y="150" font-size="9.5" fill="#52606d">turno</text>
+
+  <line x1="270" y1="260" x2="270" y2="286" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="278" y="276" font-size="9.5" fill="#52606d">tool_calls</text>
+
+  <line x1="588" y1="260" x2="588" y2="286" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="596" y="276" font-size="9.5" fill="#52606d">contexto</text>
+
+  <line x1="145" y1="394" x2="145" y2="424" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="153" y="412" font-size="9.5" fill="#52606d">buscar_documentacion</text>
+
+  <line x1="370" y1="394" x2="370" y2="424" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="378" y="412" font-size="9.5" fill="#52606d">escrituras confirmadas</text>
+
+  <line x1="588" y1="394" x2="588" y2="424" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="596" y="412" font-size="9.5" fill="#52606d">persiste</text>
+
+  <line x1="145" y1="524" x2="145" y2="552" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="153" y="542" font-size="9.5" fill="#52606d">embeddings</text>
+
+  <line x1="660" y1="200" x2="720" y2="200" stroke="#3e4c59" stroke-width="1.6" marker-end="url(#flecha)"/>
+  <text x="690" y="192" font-size="9.5" fill="#52606d" text-anchor="middle">traza</text>
+
+  <polyline points="660,236 712,236 712,580 664,580" fill="none" stroke="#3e4c59" stroke-width="1.6"
+            marker-end="url(#flecha)"/>
+  <text x="704" y="300" font-size="9.5" fill="#52606d" text-anchor="end">chat</text>
+</svg>
