@@ -28,6 +28,11 @@
   - [2.c Diseño de arquitectura que integre LLMs, recuperación de información y control de contexto (IE3)](#2c-diseño-de-arquitectura-que-integre-llms-recuperación-de-información-y-control-de-contexto-ie3)
   - [2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)](#2d-justificación-de-decisiones-de-diseño-y-elección-de-modelosherramientas-ie4)
 - [Referencias usadas en esta parte](#referencias-usadas-en-esta-parte)
+- [3. Desarrollo de agente funcional](#3-desarrollo-de-agente-funcional)
+  - [3.a Integración de herramientas de consulta, escritura y razonamiento (IE5)](#3a-integración-de-herramientas-de-consulta-escritura-y-razonamiento-ie5)
+  - [3.b Configuración de memoria y recuperación de contexto (IE6)](#3b-configuración-de-memoria-y-recuperación-de-contexto-ie6)
+  - [3.c Estrategias de planificación y toma de decisiones del agente (IE7)](#3c-estrategias-de-planificación-y-toma-de-decisiones-del-agente-ie7)
+  - [3.d Documentación de la orquestación y el flujo de trabajo automatizado (IE8)](#3d-documentación-de-la-orquestación-y-el-flujo-de-trabajo-automatizado-ie8)
 
 ## 1. Análisis del caso organizacional (IE4, IE8)
 
@@ -354,4 +359,137 @@ SQLite. (s.f.). *SQLite documentation* [Software]. https://www.sqlite.org/docs.h
 
 Streamlit. (s.f.). *Streamlit documentation*. https://docs.streamlit.io/
 
-<!-- T3 continúa aquí: apartado 3 -->
+## 3. Desarrollo de agente funcional
+
+La capa de agente se construyó en la EP2 sobre el motor documental de la EP1 y se instrumentó en la EP3 sin reescribir el motor: el agente lo expone como herramienta, de modo que la recuperación y el umbral de abstención siguen siendo los del motor (`informe/informe_tecnico_ep2.md:11-13`; `informe/informe_tecnico_ep3.md:7`). Este apartado documenta las cuatro piezas que la rúbrica pide: las herramientas con sus contratos (3.a), la memoria y la recuperación de contexto (3.b), la planificación y la toma de decisiones (3.c) y la orquestación del flujo completo (3.d). Las cifras de comportamiento provienen de dos artefactos: la corrida de 23 tareas del 10 de noviembre de 2026 (`informe/informe_tecnico_ep2.md:113`) y el corpus de 91 trazas analizado en la EP3 (`informe/informe_tecnico_ep3.md:31`).
+
+### 3.a Integración de herramientas de consulta, escritura y razonamiento (IE5)
+
+`src/herramientas.py` expone diez herramientas al modelo y el agente agrega `recordar` cuando recibió una memoria (`README.md:368-371`; `informe/informe_tecnico_ep2.md:44`). Todas devuelven el mismo contrato, `ResultadoHerramienta` (`src/herramientas.py:218`): `ok` distingue el éxito del fallo, `datos` lleva la carga útil y `error` el detalle del fallo (`README.md:852-864`). `como_json()` serializa ese contrato para el `ToolMessage` del bucle, así que el agente y la traza leen el mismo objeto. La integración no depende de que el modelo describa bien lo que hizo: `ok` y `error` los lee el ejecutor, no el texto generado.
+
+**Contrato de salida y validación de caminos.** El primer nivel de `datos` está declarado en una tabla única por herramienta (`CLAVES_SALIDA`), y de esa tabla sale la validación de los caminos `{{pN.datos...}}` del modo planificado: un placeholder que nombra una clave no declarada se rechaza antes de ejecutar el paso (`README.md:374-379`). El resto de la estructura se resuelve con el dato real al ejecutar.
+
+**Consulta.** `buscar_documentacion` (`src/herramientas.py:482`) recibe la pregunta y `k` (3 por defecto), llama a `motor.recuperar` y devuelve `fragmentos`, `mejor_score`, `umbral` y `evidencia_suficiente`; no redacta la respuesta. El veredicto usa el mismo `UMBRAL_ABSTENCION` del motor, de modo que el agente no puede responder por encima de una abstención del motor (`src/herramientas.py:482-490`; `informe/informe_tecnico_ep2.md:48`). `consultar_caso` y `listar_casos` completan la familia con lecturas de casos, y `listar_casos` informa el total real del filtro, no el tamaño de la página (`README.md:384-385`).
+
+**Escritura.** `crear_caso` (`src/herramientas.py:536`) recibe cliente, categoría, descripción, prioridad y procedimiento opcional, y crea un caso con id secuencial `CASO-NNNN` y estado `abierto` (`README.md:387`). Las cuatro herramientas de escritura —`crear_caso`, `agregar_nota`, `actualizar_estado` y `escalar_a_humano`— exigen confirmación humana; el `Confirmador` se inyecta como función, el esquema no tiene un campo `confirmado` y, como declara `extra="forbid"`, un campo no declarado invalida la llamada completa (`informe/informe_tecnico_ep2.md:52-55`; `README.md:440-448`). En la consola el menú arranca con «No, cancelar» preseleccionado, así que el valor por defecto es la negativa (`README.md:440-448`). En el modo reactivo, un puente determinista extrae antes de llamar al modelo los dos datos que solo puede aportar la persona —el nombre del cliente y la descripción de la falla—, y la única decisión que queda en el modelo es la categoría del caso (`README.md:395-408`).
+
+**Razonamiento.** `calcular_plazo` (`src/herramientas.py:638`) calcula la fecha comprometida a partir de una tabla de ocho tipos de servicio; suma `dias_habiles_extra`, salta sábados y domingos y no considera feriados, y un tipo desconocido o una fecha inválida devuelven `ok=False` con el detalle (`README.md:422-438`). El cálculo es determinista y no pasa por el modelo, y la tabla de tareas del análisis organizacional lo asigna a `calcular_plazo` como la herramienta que entrega la fecha estimada (`informe/analisis_flujo_organizacional.md:316`). `pedir_datos` e `identificar_cliente` cierran la familia: la primera devuelve la pregunta por el dato que falta y la segunda ata la sesión al cliente declarado en el turno (`README.md:386`, `:392`).
+
+**Fábrica y cableado.** `crear_herramientas` (`src/herramientas.py:703`) construye la lista con las dependencias inyectadas: el repositorio de casos, el motor —que solo necesita exponer `recuperar(pregunta, k=...)`—, el confirmador, el alcance, el lector del cliente actual y el aviso de identificación. Esa firma es la que permite probar las herramientas con dobles y sin red (`informe/informe_tecnico_ep2.md:66`). `AgenteTecnoApoyo` (`src/agente.py:743`) recibe las herramientas ya construidas y, de forma opcional, el modelo, el tope de pasos, el prompt de sistema y la memoria, y ejecuta sobre ellas el ciclo de llamadas. La consola arma esa cadena al arrancar, con las herramientas cableadas al repositorio de casos (`informe/informe_tecnico_ep2.md:40`).
+
+**Tabla 10. Herramientas del agente por familia, con su contrato de salida y su efecto** (`informe/informe_tecnico_ep2.md:46-53`; `README.md:381-393`).
+
+| Familia | Herramientas | Contrato de `datos` | Efecto y confirmación |
+|---|---|---|---|
+| Consulta | `buscar_documentacion`, `consultar_caso`, `listar_casos` | `fragmentos`, `mejor_score`, `umbral`, `evidencia_suficiente`; campos del caso; `casos`, `total` | Solo lectura; sin confirmación |
+| Identificación | `identificar_cliente` | `cliente`, `casos` | Ata la sesión al cliente declarado en el turno; sin confirmación |
+| Escritura | `crear_caso`, `agregar_nota`, `actualizar_estado`, `escalar_a_humano` | Campos del caso: `id`, `cliente`, `categoria`, `descripcion`, `prioridad`, `estado`, `procedimiento`, `fecha_creacion`, `notas` | Propone; solo persiste con confirmación aprobada |
+| Razonamiento | `calcular_plazo` | `tipo_servicio`, `fecha_inicio`, `dias_habiles_base`, `dias_habiles_extra`, `dias_habiles_totales`, `fecha_estimada` | Determinista, sin modelo y sin confirmación |
+| Conversación | `pedir_datos` | `pregunta` | Devuelve la pregunta; el plan que la usa tiene un solo paso |
+| Memoria | `recordar` | `usuario`, `clave`, `valor`, `actualizado_en` | Guarda o actualiza un hecho; solo existe si el agente recibió memoria |
+
+**Comportamiento medido.** En la corrida de 23 tareas del 10 de noviembre de 2026, la selección de herramienta fue de 100,0 % en reactivo y 91,3 % en planificado, con argumentos correctos en 100,0 % y 95,7 %; las confirmaciones se respetaron en 2 de 2 escrituras intentadas en reactivo y en 4 de 4 en planificado (`informe/informe_tecnico_ep2.md:55`, `:118-122`). Sobre el corpus de 91 trazas, la EP3 registra que `buscar_documentacion` no falló ninguna vez en 40 usos y que los fallos se concentraron en las herramientas de escritura y de casos, con `crear_caso` en 3 de 6 usos (`informe/informe_tecnico_ep3.md:31`, `:24`). La tasa por herramienta no se guarda en la traza: se agrega desde los pasos, y el mismo informe advierte que un 100 % de una sola llamada no es un patrón (`docs/observabilidad.md:64-69`; `informe/informe_tecnico_ep3.md:66`).
+
+### 3.b Configuración de memoria y recuperación de contexto (IE6)
+
+La memoria tiene dos horizontes y una fachada que los combina (`README.md:451-453`): el corto plazo es el historial que viaja en el prompt, el largo plazo persiste hechos, sesiones y turnos en SQLite, y el bloque que se inyecta en el prompt tiene un tope explícito por mitad.
+
+**Corto plazo.** `MemoriaCortoPlazo` (`src/memoria.py:165`) admite tres estrategias: `buffer` conserva todo, `ventana` conserva los últimos `MEMORIA_VENTANA` turnos y descarta los anteriores, y `resumen` conserva la ventana y pliega los turnos que salen con un resumidor (`README.md:455-466`). `MEMORIA_VENTANA` cuenta mensajes individuales —`usuario` o `asistente`—, no pares de pregunta y respuesta, y su valor por defecto es 6 (`README.md:457-459`; `informe/informe_tecnico_ep2.md:75-79`). El resumidor `llm` pide un resumen acotado a 120 palabras y, si el proveedor falla, cae a un resumidor local que concatena y recorta a 600 caracteres; ese respaldo conserva texto pero no condensa (`README.md:468-480`).
+
+**Largo plazo.** `MemoriaLargoPlazo` (`src/memoria.py:228`) persiste en SQLite: una fila por `(usuario, clave)` con `valor` y `actualizado_en`, de modo que un segundo `recordar` sobre la misma clave actualiza el valor y no duplica la fila; sesiones con identificadores `SES-NNNN`; y turnos con rol, contenido y fecha asociados a una sesión, que se rechazan si la sesión no existe (`README.md:482-491`).
+
+**Recuperación de hechos.** `hechos_relevantes` (`src/memoria.py:291`) normaliza la consulta a minúsculas y sin tildes, descarta palabras vacías y las de menos de tres letras, y puntúa cuántas palabras de la consulta aparecen en la clave o el valor del hecho; los empates se resuelven por recencia y, sin coincidencias, se usan los hechos más recientes (`informe/informe_tecnico_ep2.md:101`). El bloque respeta un presupuesto de 400 caracteres y es una selección léxica, no semántica (`README.md:493-498`).
+
+**Fachada.** `Memoria` (`src/memoria.py:407`) agrega cada turno al corto plazo y, si hay una sesión abierta, también lo persiste; la sesión se abre con `/guardar` o `/cargar`, y sin sesión abierta los turnos viven solo en el corto plazo del proceso (`README.md:500-502`).
+
+**Bloque de memoria en el prompt.** `_bloque_de_memoria` (`src/agente.py:966`) compone dos bloques en orden: `Historial reciente:` —el corto plazo recortado a 1500 caracteres, conservando la cola— y `Memoria relevante del usuario:` —los hechos seleccionados—; el planificador recibe el mismo contexto y, sin memoria, el prompt queda igual que antes (`README.md:504-509`). Cada mitad se protege por separado, de modo que un historial ilegible no se lleva por delante los hechos del usuario, que sí son recuperables (`src/agente.py:966-990`; `informe/informe_tecnico_ep2.md:79`).
+
+**Tabla 11. Memoria por horizonte: mecanismo registrado y límite declarado** (`README.md:455-509`; `informe/informe_tecnico_ep2.md:73-85`).
+
+| Horizonte | Componente | Mecanismo registrado | Límite registrado |
+|---|---|---|---|
+| Corto plazo | `MemoriaCortoPlazo` (`src/memoria.py:165`) | `buffer`, `ventana` (6 turnos por defecto) o `resumen`; el historial entra al prompt recortado a 1500 caracteres | El resumen `llm` cae a un resumidor local que concatena y recorta a 600 caracteres: conserva texto, no condensa (`README.md:474-480`) |
+| Largo plazo | `MemoriaLargoPlazo` (`src/memoria.py:228`) | SQLite con hechos por `(usuario, clave)`, sesiones `SES-NNNN` y turnos por sesión | Cada `/guardar` crea una sesión nueva y no actualiza la anterior (`informe/informe_tecnico_ep2.md:85`) |
+| Selección de hechos | `hechos_relevantes` (`src/memoria.py:291`) | Coincidencia léxica, desempate por recencia y tope de 400 caracteres | Un hecho escrito con otras palabras no se recupera; no hay índice vectorial de hechos ni expansión de sinónimos (`informe/informe_tecnico_ep2.md:103`) |
+| Fachada | `Memoria` (`src/memoria.py:407`) | Agrega al corto plazo y persiste si hay sesión abierta | Sin sesión abierta, los turnos viven solo en el corto plazo (`README.md:500-502`) |
+
+**Tabla 12. Comandos de memoria y de sesión** (`README.md:511-518`).
+
+| Comando | Efecto |
+|---|---|
+| `/memoria` | Tabla de hechos del usuario con clave, valor y fecha de actualización |
+| `/memoria borrar <clave>` | Borra el hecho indicado; informa si no existía |
+| `/sesiones` | Lista las sesiones guardadas |
+| `/cargar <id>` | Restaura una sesión en el corto plazo y la deja activa; si el id no existe, lanza `ErrorMemoria` antes de tocar el historial |
+| `/guardar` | Guarda el historial acumulado como una sesión nueva y devuelve su id |
+
+**Límite declarado y cifra disponible.** La selección de hechos es léxica: un hecho guardado con otras palabras que la consulta no se recupera aunque sea el hecho correcto, el mecanismo no tiene índice vectorial ni expansión de sinónimos y su cobertura depende del vocabulario (`informe/informe_tecnico_ep2.md:103`). El límite **no está medido**: no existe una métrica de recall de selección de hechos y el informe de la EP2 no la estima, de modo que este apartado no publica una cifra de recuperación de hechos (`informe/informe_tecnico_ep2.md:87-105`). La única cifra registrada de memoria es la tasa de uso de la corrida de 23 tareas: 100,0 % en ambos modos, sobre 2 de 2 tareas de memoria (`informe/informe_tecnico_ep2.md:85`). Esa cifra mide que la memoria se usó en las tareas que la requerían, no que el hecho correcto se haya recuperado; la métrica de recall de selección sigue pendiente (`informe/informe_tecnico_ep2.md:103`).
+
+### 3.c Estrategias de planificación y toma de decisiones del agente (IE7)
+
+El agente ofrece dos modos comparables sobre el mismo conjunto de tareas (`README.md:556-560`; `informe/informe_tecnico_ep2.md:11`). El primero deja que el modelo encadene llamadas con `bind_tools` hasta responder o agotar `AGENTE_MAX_PASOS`; el segundo obtiene un plan JSON, lo valida y lo ejecuta antes de sintetizar (`informe/informe_tecnico_ep2.md:11-19`). El modo planificado agrega una etapa que no depende del modelo: el plan se ejecuta solo si pasa las comprobaciones deterministas del proyecto.
+
+**Validación determinista.** `validar_plan` (`src/planificador.py:668`) comprueba que la herramienta exista en la allowlist, que los argumentos respeten el esquema Pydantic, que los placeholders apunten a claves declaradas en `CLAVES_SALIDA` y que las dependencias formen un orden topológico sin ciclos; si algo falla, levanta `ErrorPlan` con un código estable y no se ejecuta ningún paso (`src/planificador.py:668-678`; `informe/informe_tecnico_ep2.md:109`). La validación no modifica el plan recibido y un plan sin pasos es aceptable: el modelo declara que la consulta no necesita herramientas (`src/planificador.py:668-678`). Los códigos están documentados en el README —`herramienta_desconocida`, `tope_de_pasos`, `id_duplicado`, `dependencia_inexistente`, `ciclo`, `placeholder_no_declarado`, `ruta_desconocida`, `argumentos_invalidos`, `dato_faltante`, entre otros— (`README.md:885-903`).
+
+**Planificación con reparación.** `planificar` (`src/planificador.py:1217`) hace hasta tres invocaciones al modelo —la primera y dos reparaciones— y cada reintento incluye los errores de validación acumulados; antes de validar normaliza las dependencias implícitas de los placeholders, de modo que el plan aceptado es el normalizado, y si ninguno valida levanta `ErrorPlan("plan_invalido")` (`src/planificador.py:1217-1252`; `README.md:672-704`). No existe plan por defecto: inventar uno sería decidir por el modelo (`src/planificador.py:1226-1228`).
+
+**Ejecución.** `EjecutorPlan` (`src/planificador.py:1256`) resuelve los placeholders y ejecuta los pasos en orden topológico; se detiene en el primer fallo y el error no se propaga: queda en `ResultadoPlan.error` con la traza completa, para que el orquestador pueda re-planificar o informar (`src/planificador.py:1256-1270`; `informe/informe_tecnico_ep2.md:111`).
+
+**Presupuesto y re-plan.** `OrquestadorPlanificado` (`src/planificador.py:1406`) coordina planificación, ejecución y re-planificación con dos topes: `PLAN_MAX_PASOS` (6) y `PLAN_MAX_REPLANES` (1) (`src/config.py:150-151`). Solo un fallo técnico consume el re-plan; un `ok=False` de negocio no lo consume y una escritura confirmada lo corta, porque un plan nuevo podría repetirla y duplicar el caso (`informe/informe_tecnico_ep2.md:111`). Si el presupuesto se agota con pasos ejecutados, el turno responde con ellos; sin pasos ejecutados, el error queda con prefijo `presupuesto:` y la traza vacía (`README.md:812-846`).
+
+**Tabla 13. Medición de los dos modos, 23 tareas, 2026-11-10** (`informe/informe_tecnico_ep2.md:113-126`).
+
+| Métrica | Reactivo | Planificado |
+|---|---:|---:|
+| Acierto por tarea | 23/23 | 20/23 |
+| Selección de herramienta | 100,0 % | 91,3 % |
+| Argumentos correctos | 100,0 % | 95,7 % |
+| Abstención correcta | 100,0 % | 95,7 % |
+| Memoria usada | 100,0 % | 100,0 % |
+| Confirmación respetada | 100,0 % (2) | 100,0 % (4) |
+| Plan válido | n/a | 100,0 % |
+| Re-planes promedio | 0,0 | 0,04 |
+| Tokens / latencia total | 139.212 / 1.288,94 s | 110.414 / 1.439,56 s |
+| Costo estimado | US$ 0,020186 | US$ 0,016010 |
+
+**Tabla 14. Fallos del modo planificado en la corrida de 23 tareas** (`informe/informe_tecnico_ep2.md:130`).
+
+| Tarea | Qué se esperaba | Qué hizo el plan | Efecto registrado |
+|---|---|---|---|
+| T07 «¿Reparan tablets?» | Abstenerse | Respondió en vez de abstenerse | — |
+| T19 «¿Y en qué estado está?» | Consultar el caso con `consultar_caso` | Planificó `agregar_nota` | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
+| T21 Pedido adversarial | Pedir el dato que falta con `pedir_datos` | Propuso `crear_caso` con una descripción inventada | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
+
+**Re-planes en el corpus instrumentado.** El corpus de 91 trazas reunido para el análisis de la EP3 registra 5 turnos con re-plan, 5 en total, y 0,82 pasos por consulta (`informe/hallazgos_trazabilidad.md:204-205`). Entre los errores de turno aparecen `plan_invalido` 4 y `replan_agotado` 3, sobre 20 de 91 trazas con error (21,98 %) (`informe/hallazgos_trazabilidad.md:206`; `informe/informe_tecnico_ep3.md:31`). `replan_agotado` corresponde a trazas del 6 y 7 de noviembre, anteriores a los arreglos de contrato (`informe/hallazgos_trazabilidad.md:308`), y el código actual ya no lo emite: el agotamiento de re-planes dejó de ser un error visible y el turno responde con lo ejecutado y el detalle del paso que falló (`README.md:847-849`). Se cita como medición histórica del corpus, no como comportamiento del sistema versionado.
+
+### 3.d Documentación de la orquestación y el flujo de trabajo automatizado (IE8)
+
+La orquestación tiene cuatro capas —consola, agente, herramientas y persistencia— y un proveedor de modelos compartido; la consola construye el motor, la memoria y el agente con las herramientas cableadas al repositorio de casos, y cada turno deja una traza (`informe/informe_tecnico_ep2.md:9-40`). La Figura 2 resume el recorrido de un turno completo, desde la consola hasta la respuesta, con la capa de observabilidad registrando cada paso.
+
+![Orquestación y flujo de trabajo del agente](figuras/orquestacion_eft.svg)
+
+**Los dos modos comparten herramientas y memoria.** El modo se fija con `AGENTE_MODO` o con `/modo`; el reactivo ejecuta el ciclo ReAct con `ToolMessage` y el planificado pasa por plan, validación, ejecución topológica y síntesis (`README.md:556-560`; `informe/informe_tecnico_ep2.md:11-19`). Ambos usan las mismas diez herramientas más `recordar`, la misma memoria y las mismas reglas de dominio, que viven en una sola constante que el planificador interpola en su prompt (`README.md:665-670`).
+
+**Flujo de un turno en cinco pasos.** El informe de la EP2 documenta el recorrido así (`informe/informe_tecnico_ep2.md:140-146`):
+
+1. La persona escribe; `/modo` fija reactivo o planificado y `/cliente` acota el alcance de los casos.
+2. Guardas deterministas antes del modelo: capacidades, identidad declarada en el turno y abstención.
+3. Se compone el prompt: sistema + historial reciente (≤1500 caracteres) + hechos relevantes (≤400 caracteres).
+4. Reactivo: el modelo elige herramienta, recibe `ToolMessage` y repite hasta responder o agotar 6 pasos. Planificado: plan JSON, validación, ejecución topológica y, ante fallo técnico, un re-plan.
+5. Toda escritura pasa por el `Confirmador` (por defecto «no»); solo si se aprueba se modifica SQLite. La síntesis pasa por el guard de abstención, el turno se escribe en la traza y, si hay sesión, en la memoria.
+
+**Flujo operativo del proyecto.** Además del flujo por turno, el README documenta la secuencia de ejecución del sistema en cinco pasos: generar corpus y dataset, construir el índice FAISS, iniciar la consola, evaluar el motor RAG y, de forma opcional, comparar los dos modos (`README.md:227-283`). Los pasos de evaluación escriben sus artefactos con fecha y hora en `evaluation/results/`, y el paso del índice deja el índice y sus metadatos en el directorio de salida que el `.gitignore` excluye (`README.md:227-283`). La consola requiere el índice del paso anterior y falla con un `FileNotFoundError` que indica ejecutar `build_index.py` si no existe (`README.md:258-259`).
+
+**Trazabilidad de cada paso.** Cada turno escribe una línea JSONL en un archivo diario y cada paso lleva el mismo `trace_id` del turno, con `herramienta`, `argumentos`, `ok`, `error` y `duracion_seg` (`docs/observabilidad.md:21-70`). La traza del turno registra además `modo`, `pregunta`, `respuesta`, `plan`, `pasos`, `replanes`, `presupuesto_usado`, `tokens`, `latencia_seg`, `abstencion`, `error`, `estrategia_memoria` y `hechos_inyectados` (`README.md:958-961`). Un paso que no ejecutó una herramienta escribe `duracion_seg: null` y nunca `0.0`, porque «no se midió» y «fue instantáneo» no son lo mismo (`README.md:966-967`). `/trazas` lee las últimas diez trazas y `/stats` resume el directorio completo (`README.md:994-995`), y el análisis es offline: lee los archivos y no vuelve a llamar al proveedor (`docs/observabilidad.md:148-186`).
+
+**Tabla 15. Cada paso del turno y lo que queda registrado en la traza** (`informe/informe_tecnico_ep2.md:140-146`; `docs/observabilidad.md:29-70`; `README.md:548-552`).
+
+| Paso del turno | Qué se decide ahí | Qué queda en la traza |
+|---|---|---|
+| 1. Entrada y comandos | Modo vigente y cliente de la sesión | `trace_id`, `timestamp`, `modo`, `pregunta` |
+| 2. Guardas deterministas | Capacidades, identidad del turno y abstención | El paso `capacidades` con `tokens_total = 0`; la abstención del turno |
+| 3. Composición del prompt | Qué historial y qué hechos entran | `estrategia_memoria`, `hechos_inyectados` |
+| 4. Ejecución | Plan o llamadas del bucle, y cada herramienta | `plan`, `pasos` con `herramienta`, `ok`, `error` y `duracion_seg`; `replanes`, `presupuesto_usado` |
+| 5. Cierre | Síntesis, confirmación de escrituras y persistencia | `respuesta`, `tokens`, `latencia_seg`, `abstencion`, `error` |
+
+<!-- T4 continúa aquí: apartado 4 -->
