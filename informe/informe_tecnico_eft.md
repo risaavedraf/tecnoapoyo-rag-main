@@ -4,19 +4,19 @@
 
 **Institución:** Duoc UC
 
-**Carrera:** [Carrera]
+**Carrera:** Ingeniería Informática
 
-**Sección:** [Sección]
+**Sección:** 013V
 
-**Docente:** [Docente]
+**Docente:** Cristian Carcamo Mansilla
 
 **Integrantes:** Ricardo Saavedra y Agustín Fernández
 
 **Entrega:** Evaluación Final Transversal · Diciembre de 2026
 
-**Repositorio:** https://github.com/risaavedraf/tecnoapoyo-rag-main
+**Repositorio:** [https://github.com/risaavedraf/tecnoapoyo-rag-main](https://github.com/risaavedraf/tecnoapoyo-rag-main)
 
-> **Nota de alcance.** Este informe consolida la evidencia de las entregas parciales EP1, EP2 y EP3 del proyecto TecnoApoyo. Cada cifra cita el archivo o el informe donde está registrada, y cada afirmación sobre el comportamiento del sistema se apoya en el código versionado o en un artefacto de evaluación. Las conclusiones y las reflexiones individuales se redactan sin apoyo de IA y quedan marcadas como «(redactar sin IA)», conforme a la pauta (Duoc UC, s.f.-a); la declaración de uso de inteligencia artificial se compila en el último apartado a partir de `whitebox.md`, que registra las herramientas y su aplicación. Los datos que no existen en el repositorio —carrera, sección y nombre del docente— quedan como marcador para que el equipo los complete antes de la entrega.
+> **Nota de alcance.** Este informe consolida la evidencia de las entregas parciales EP1, EP2 y EP3 del proyecto TecnoApoyo. Cada cifra cita el archivo o el informe donde está registrada, y cada afirmación sobre el comportamiento del sistema se apoya en el código versionado o en un artefacto de evaluación. La sección de conclusiones incluye una reflexión de cada integrante, conforme a la pauta (Duoc UC, 2025). Al final se declara el uso de inteligencia artificial y su alcance, a partir de lo registrado en `whitebox.md`.
 
 ## Índice
 
@@ -50,24 +50,28 @@
 
 **Tabla 1. Requisitos funcionales y criterio de éxito declarados en la EP1** (`informe/informe_tecnico.md:61-66`).
 
-| ID | Requisito | Criterio de éxito medible |
-|---|---|---|
-| RF1 | Responder consultas respaldadas por documentación | Revisión de la literatura que justifique RAG |
-| RF2 | Abstenerse cuando no hay evidencia suficiente | Especificidad de 100 % en consultas no cubiertas |
-| RF3 | Evidenciar el origen de cada respuesta (trazabilidad) | Cada respuesta reporta documentos y scores |
+
+| ID  | Requisito                                             | Criterio de éxito medible                        |
+| --- | ----------------------------------------------------- | ------------------------------------------------ |
+| RF1 | Responder consultas respaldadas por documentación     | Revisión de la literatura que justifique RAG     |
+| RF2 | Abstenerse cuando no hay evidencia suficiente         | Especificidad de 100 % en consultas no cubiertas |
+| RF3 | Evidenciar el origen de cada respuesta (trazabilidad) | Cada respuesta reporta documentos y scores       |
+
 
 **Flujo de soporte de punta a punta.** El análisis organizacional de la EP2 describe seis etapas encadenadas —recepción, diagnóstico, presupuesto, reparación, entrega y postventa—, cada una con decisiones propias y con un punto de apoyo explícito en el sistema (`informe/analisis_flujo_organizacional.md:22-194`). La Tabla 2 las resume.
 
 **Tabla 2. Etapas del flujo, decisiones críticas y apoyo del sistema** (`informe/analisis_flujo_organizacional.md:22-194`).
 
-| Etapa | Decisiones críticas de la etapa | Apoyo del sistema |
-|---|---|---|
-| Recepción | ¿Se recibe el equipo o se deriva? ¿Corresponde retiro a domicilio? ¿Se autoriza respaldo previo? ¿Qué prioridad tiene el caso? | `buscar_documentacion` para políticas; `crear_caso` con confirmación; `consultar_caso` y `listar_casos` para verificar el estado |
-| Diagnóstico | ¿La falla cubre garantía de fábrica o extendida? ¿Pieza original o alternativa? ¿Mantenimiento, actualización o reparación? | `buscar_documentacion`; `calcular_plazo` con `tipo_servicio=diagnostico`; `agregar_nota`; `actualizar_estado` |
-| Presupuesto | ¿Se requiere presupuesto formal? ¿Se aprueba y en qué plazo? ¿Cómo se paga? ¿Cambió el alcance? | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `actualizar_estado`. El agente no emite presupuestos ni fija precios |
-| Reparación | ¿Se respaldó antes de intervenir? ¿Aparece una pieza no presupuestada? ¿La reparación puede continuar? ¿Se escala? | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `escalar_a_humano` |
-| Entrega | ¿Está completo el pago? ¿Se devuelve y elimina el respaldo? ¿El cliente retira dentro de plazo? ¿Se cierra el caso? | `consultar_caso`; `actualizar_estado` a `cerrado` con confirmación; `buscar_documentacion` |
-| Postventa | ¿La falla está dentro de la garantía? ¿Cobra o reemplaza sin costo? ¿Se reconoce la boleta? ¿Se escala? ¿Se reabre el caso? | `buscar_documentacion`; `calcular_plazo`; `crear_caso` con categoría `garantia`; `escalar_a_humano`; `consultar_caso` |
+
+| Etapa       | Decisiones críticas de la etapa                                                                                                | Apoyo del sistema                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Recepción   | ¿Se recibe el equipo o se deriva? ¿Corresponde retiro a domicilio? ¿Se autoriza respaldo previo? ¿Qué prioridad tiene el caso? | `buscar_documentacion` para políticas; `crear_caso` con confirmación; `consultar_caso` y `listar_casos` para verificar el estado |
+| Diagnóstico | ¿La falla cubre garantía de fábrica o extendida? ¿Pieza original o alternativa? ¿Mantenimiento, actualización o reparación?    | `buscar_documentacion`; `calcular_plazo` con `tipo_servicio=diagnostico`; `agregar_nota`; `actualizar_estado`                    |
+| Presupuesto | ¿Se requiere presupuesto formal? ¿Se aprueba y en qué plazo? ¿Cómo se paga? ¿Cambió el alcance?                                | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `actualizar_estado`. El agente no emite presupuestos ni fija precios   |
+| Reparación  | ¿Se respaldó antes de intervenir? ¿Aparece una pieza no presupuestada? ¿La reparación puede continuar? ¿Se escala?             | `buscar_documentacion`; `calcular_plazo`; `agregar_nota`; `escalar_a_humano`                                                     |
+| Entrega     | ¿Está completo el pago? ¿Se devuelve y elimina el respaldo? ¿El cliente retira dentro de plazo? ¿Se cierra el caso?            | `consultar_caso`; `actualizar_estado` a `cerrado` con confirmación; `buscar_documentacion`                                       |
+| Postventa   | ¿La falla está dentro de la garantía? ¿Cobra o reemplaza sin costo? ¿Se reconoce la boleta? ¿Se escala? ¿Se reabre el caso?    | `buscar_documentacion`; `calcular_plazo`; `crear_caso` con categoría `garantia`; `escalar_a_humano`; `consultar_caso`            |
+
 
 **Tareas cognitivas complejas.** Sobre ese flujo, el análisis identifica seis tareas que exigen juicio y no solo búsqueda de texto (`informe/analisis_flujo_organizacional.md:195-271`):
 
@@ -84,14 +88,16 @@
 
 **Tabla 3. Requerimientos y desafíos del proyecto, con su estado registrado.**
 
-| ID | Requerimiento o desafío | Formulación | Estado registrado y fuente |
-|---|---|---|---|
-| RF1 | Responder con documentación | Toda respuesta debe apoyarse en el corpus de procedimientos y preguntas frecuentes | Cumplido: acierto @3 de 100,0 % (31 de 31 consultas respondibles) en la corrida de 41 consultas (`informe/informe_tecnico.md:222-232`) |
-| RF2 | Abstenerse sin evidencia | Si no hay respaldo documental, el sistema se abstiene con una frase canónica | Cumplimiento parcial: especificidad de 90,0 %, 1 falso positivo sobre 10 consultas de abstención (`informe/informe_tecnico.md:222-232`); el umbral de 0,45 no llegó a activarse (`informe/informe_tecnico.md:213-215`) |
-| RF3 | Trazabilidad del origen | Cada respuesta informa documentos, versiones y scores | Cumplido: el motor expone `document_id`, título, tema, versión, fecha y score por fragmento (`informe/informe_tecnico.md:150-160`; `src/rag.py:244-276`) |
-| D1 | Observabilidad | Medir precisión, latencia, consistencia, errores y recursos sobre registros de ejecución reales | Implementada sobre 91 trazas: exactitud de abstención de 76,19 % y matriz 8/4/6/24 sobre 42 consultas evaluables; p50 de 20,580 s y p95 de 61,041 s (`informe/informe_tecnico_ep3.md:19-33`) |
-| D2 | Seguridad y uso responsable | Ninguna escritura sin autorización humana; identidad y datos del cliente bajo reglas explícitas | Implementada: el `Confirmador` se inyecta y no es un campo del esquema; la identidad solo se toma del mensaje del turno; las cadenas de la traza se depuran al ingresar (`informe/analisis_flujo_organizacional.md:260-270`; `src/agente.py:248-258`; `informe/informe_tecnico_ep3.md:37`) |
-| D3 | Escalabilidad | Sostener latencia y calidad bajo carga y concurrencia | No medida: «no se midió concurrencia, escalabilidad horizontal ni latencia bajo carga» (`informe/informe_tecnico_ep2.md:65`); el proveedor limitó la corrida a ~2 solicitudes por minuto (`informe/informe_tecnico_ep3.md:29`) |
+
+| ID  | Requerimiento o desafío     | Formulación                                                                                     | Estado registrado y fuente                                                                                                                                                                                                                                                                 |
+| --- | --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RF1 | Responder con documentación | Toda respuesta debe apoyarse en el corpus de procedimientos y preguntas frecuentes              | Cumplido: acierto @3 de 100,0 % (31 de 31 consultas respondibles) en la corrida de 41 consultas (`informe/informe_tecnico.md:222-232`)                                                                                                                                                     |
+| RF2 | Abstenerse sin evidencia    | Si no hay respaldo documental, el sistema se abstiene con una frase canónica                    | Cumplimiento parcial: especificidad de 90,0 %, 1 falso positivo sobre 10 consultas de abstención (`informe/informe_tecnico.md:222-232`); el umbral de 0,45 no llegó a activarse (`informe/informe_tecnico.md:213-215`)                                                                     |
+| RF3 | Trazabilidad del origen     | Cada respuesta informa documentos, versiones y scores                                           | Cumplido: el motor expone `document_id`, título, tema, versión, fecha y score por fragmento (`informe/informe_tecnico.md:150-160`; `src/rag.py:244-276`)                                                                                                                                   |
+| D1  | Observabilidad              | Medir precisión, latencia, consistencia, errores y recursos sobre registros de ejecución reales | Implementada sobre 91 trazas: exactitud de abstención de 76,19 % y matriz 8/4/6/24 sobre 42 consultas evaluables; p50 de 20,580 s y p95 de 61,041 s (`informe/informe_tecnico_ep3.md:19-33`)                                                                                               |
+| D2  | Seguridad y uso responsable | Ninguna escritura sin autorización humana; identidad y datos del cliente bajo reglas explícitas | Implementada: el `Confirmador` se inyecta y no es un campo del esquema; la identidad solo se toma del mensaje del turno; las cadenas de la traza se depuran al ingresar (`informe/analisis_flujo_organizacional.md:260-270`; `src/agente.py:248-258`; `informe/informe_tecnico_ep3.md:37`) |
+| D3  | Escalabilidad               | Sostener latencia y calidad bajo carga y concurrencia                                           | No medida: «no se midió concurrencia, escalabilidad horizontal ni latencia bajo carga» (`informe/informe_tecnico_ep2.md:65`); el proveedor limitó la corrida a \~2 solicitudes por minuto (`informe/informe_tecnico_ep3.md:29`)                                                            |
+
 
 **Vacíos y supuestos declarados.** El flujo descrito se apoya en el corpus versionado: si una política cambia en la operación y el documento no se actualiza, el asistente seguirá citando la versión del corpus. El sistema no gestiona pagos, emisión de presupuestos ni logística de retiro; la tabla de plazos cubre ocho tipos de servicio y no modela feriados; la clasificación y el escalamiento son propuestas sujetas a confirmación; y la evaluación disponible mide el motor RAG sobre 41 consultas, no la calidad de las decisiones del agente (`informe/analisis_flujo_organizacional.md:334-348`).
 
@@ -99,14 +105,16 @@
 
 **Tabla 4. Trazabilidad de los desafíos hacia los apartados del informe.**
 
-| Desafío | Apartado que lo aborda | Qué responde |
-|---|---|---|
-| RF1 responder con documentación | 2.a, 2.b y 3.a | La formulación del prompt fundamentado, el pipeline de recuperación y la herramienta `buscar_documentacion` que lo expone al agente |
-| RF2 abstenerse sin evidencia | 2.a, 2.b y 4.a | La regla de abstención con frase canónica, la frontera de dominio con el umbral de similitud y la medición de la precisión de abstención |
-| RF3 trazabilidad del origen | 2.b, 2.c y 4.b | Los metadatos por fragmento, la traza por turno y el análisis de los registros de ejecución |
-| D1 observabilidad | 2.c y 4.a-4.b | La capa lateral de trazas y las métricas de precisión, latencia, consistencia, errores y recursos |
-| D2 seguridad y uso responsable | 2.a, 2.d y 4.c | Las reglas de dominio en el prompt, la confirmación de escrituras y los protocolos de uso responsable |
-| D3 escalabilidad | 2.c, 4.b y 4.c | Los límites de la arquitectura, las recomendaciones de optimización y las limitaciones declaradas |
+
+| Desafío                         | Apartado que lo aborda | Qué responde                                                                                                                             |
+| ------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| RF1 responder con documentación | 2.a, 2.b y 3.a         | La formulación del prompt fundamentado, el pipeline de recuperación y la herramienta `buscar_documentacion` que lo expone al agente      |
+| RF2 abstenerse sin evidencia    | 2.a, 2.b y 4.a         | La regla de abstención con frase canónica, la frontera de dominio con el umbral de similitud y la medición de la precisión de abstención |
+| RF3 trazabilidad del origen     | 2.b, 2.c y 4.b         | Los metadatos por fragmento, la traza por turno y el análisis de los registros de ejecución                                              |
+| D1 observabilidad               | 2.c y 4.a-4.b          | La capa lateral de trazas y las métricas de precisión, latencia, consistencia, errores y recursos                                        |
+| D2 seguridad y uso responsable  | 2.a, 2.d y 4.c         | Las reglas de dominio en el prompt, la confirmación de escrituras y los protocolos de uso responsable                                    |
+| D3 escalabilidad                | 2.c, 4.b y 4.c         | Los límites de la arquitectura, las recomendaciones de optimización y las limitaciones declaradas                                        |
+
 
 ## 2. Diseño de la solución basada en LLM y RAG
 
@@ -233,13 +241,15 @@ El ejemplo es de solo lectura a propósito: terminaba en `agregar_nota` y el mod
 
 **Tabla 5. Resumen de las plantillas de prompt.**
 
-| Prompt | Finalidad | Elementos ajustables | Dónde se usa |
-|---|---|---|---|
-| `PROMPT_FUNDAMENTADO` (`src/rag.py:64-84`) | Responder solo con el contexto recuperado y fijar la frase de abstención | Bloque `<contexto>`; reglas 1-5; frase canónica sustituida en tiempo de construcción | Motor documental: `RAGEngine.consultar` con `RetrievalQA` (`chain_type="stuff"`, k=3) |
-| `PROMPT_SISTEMA` (`src/agente.py:248-320`) | Política de herramientas, abstención por `evidencia_suficiente` y reglas de dominio | Reglas 1-5 del bucle; lista de herramientas por familia; siete reglas de dominio; contexto de historial y memoria | Modo reactivo; `REGLAS_DOMINIO` se reutiliza en el planificador |
-| `PROMPT_SINTESIS` (`src/agente.py:287-301`) | Redactar la respuesta final a partir de las salidas de las herramientas | Frase de abstención como argumento; objetivo; bloque de resultados | Cierre del modo planificado con pasos ejecutados |
-| `PROMPT_CONVERSACION` (`src/agente.py:303-318`) | Responder un turno que no necesita herramientas, sin inventar datos operativos | Instrucción de no inventar; derivación a la frase canónica | Turno con plan vacío |
-| `PROMPT_SISTEMA_PLAN` + `EJEMPLO_PLAN_CANONICO` (`src/planificador.py:773-851`) | Obtener un plan JSON válido, con dependencias y criterios de éxito | `max_pasos`; catálogo de herramientas y plazos; regla del cliente identificado; reglas de dominio; ejemplo canónico | `src/planificador.py`; reintento con `PROMPT_REINTENTO` |
+
+| Prompt                                                                          | Finalidad                                                                           | Elementos ajustables                                                                                                | Dónde se usa                                                                          |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `PROMPT_FUNDAMENTADO` (`src/rag.py:64-84`)                                      | Responder solo con el contexto recuperado y fijar la frase de abstención            | Bloque `<contexto>`; reglas 1-5; frase canónica sustituida en tiempo de construcción                                | Motor documental: `RAGEngine.consultar` con `RetrievalQA` (`chain_type="stuff"`, k=3) |
+| `PROMPT_SISTEMA` (`src/agente.py:248-320`)                                      | Política de herramientas, abstención por `evidencia_suficiente` y reglas de dominio | Reglas 1-5 del bucle; lista de herramientas por familia; siete reglas de dominio; contexto de historial y memoria   | Modo reactivo; `REGLAS_DOMINIO` se reutiliza en el planificador                       |
+| `PROMPT_SINTESIS` (`src/agente.py:287-301`)                                     | Redactar la respuesta final a partir de las salidas de las herramientas             | Frase de abstención como argumento; objetivo; bloque de resultados                                                  | Cierre del modo planificado con pasos ejecutados                                      |
+| `PROMPT_CONVERSACION` (`src/agente.py:303-318`)                                 | Responder un turno que no necesita herramientas, sin inventar datos operativos      | Instrucción de no inventar; derivación a la frase canónica                                                          | Turno con plan vacío                                                                  |
+| `PROMPT_SISTEMA_PLAN` + `EJEMPLO_PLAN_CANONICO` (`src/planificador.py:773-851`) | Obtener un plan JSON válido, con dependencias y criterios de éxito                  | `max_pasos`; catálogo de herramientas y plazos; regla del cliente identificado; reglas de dominio; ejemplo canónico | `src/planificador.py`; reintento con `PROMPT_REINTENTO`                               |
+
 
 ### 2.b Implementación de pipelines RAG (IE2)
 
@@ -251,11 +261,13 @@ El pipeline de recuperación se construyó en la EP1 y no se reescribió en las 
 
 **Tabla 6. Configuraciones de chunking comparadas en la EP1** (`informe/informe_tecnico.md:185-191`).
 
-| Configuración | Chunks | Longitud media (caracteres) | Observación registrada |
-|---|---:|---:|---|
-| 200 caracteres, overlap 20 | 78 | 176,6 | FAQ enteras |
-| 350 caracteres, overlap 50 | 60 | 230,9 | Divisibles al 1,5x |
-| 500 caracteres, overlap 75 | 42 | 328,6 | Poca granularidad |
+
+| Configuración              | Chunks | Longitud media (caracteres) | Observación registrada |
+| -------------------------- | ------: | ---------------------------: | ---------------------- |
+| 200 caracteres, overlap 20 | 78     | 176,6                       | FAQ enteras            |
+| 350 caracteres, overlap 50 | 60     | 230,9                       | Divisibles al 1,5x     |
+| 500 caracteres, overlap 75 | 42     | 328,6                       | Poca granularidad      |
+
 
 Se seleccionó 200/20 con *chunking* adaptativo porque su longitud media (176,6 caracteres) es la más cercana al objetivo de 200; el número de chunks se reporta como dato descriptivo y no fue criterio de selección. La calidad de recuperación **no** se comparó entre configuraciones: las métricas de la Tabla 7 corresponden a esta configuración y extender el análisis a las otras dos quedó como trabajo futuro (`informe/informe_tecnico.md:193-203`).
 
@@ -269,24 +281,28 @@ Se seleccionó 200/20 con *chunking* adaptativo porque su longitud media (176,6 
 
 **Tabla 7. Resultado de la evaluación del motor RAG, corrida del 9 de noviembre de 2026** (`informe/informe_tecnico.md:220-232`).
 
-| Métrica | Valor |
-|---|---:|
-| Exactitud | 92,7 % |
-| Precisión | 96,7 % |
-| Sensibilidad | 93,5 % |
-| Especificidad | 90,0 % |
-| Acierto @3 | 100,0 % (31 de 31 consultas respondibles) |
-| Latencia promedio por consulta | 2,06 s |
-| Latencia máxima observada | 3,29 s |
-| Tiempo total de la prueba | 1.284,4 s (41 consultas) |
-| Consultas con error del proveedor | 0 |
+
+| Métrica                           | Valor                                     |
+| --------------------------------- | -----------------------------------------: |
+| Exactitud                         | 92,7 %                                    |
+| Precisión                         | 96,7 %                                    |
+| Sensibilidad                      | 93,5 %                                    |
+| Especificidad                     | 90,0 %                                    |
+| Acierto @3                        | 100,0 % (31 de 31 consultas respondibles) |
+| Latencia promedio por consulta    | 2,06 s                                    |
+| Latencia máxima observada         | 3,29 s                                    |
+| Tiempo total de la prueba         | 1.284,4 s (41 consultas)                  |
+| Consultas con error del proveedor | 0                                         |
+
 
 **Tabla 8. Matriz de confusión de la misma corrida** (`informe/informe_tecnico.md:242-247`).
 
-| | Responde | Abstiene |
-|---|---:|---:|
-| **Debía responder** | 29 (TP) | 2 (FN) |
-| **Debía abstenerse** | 1 (FP) | 9 (TN) |
+
+|                      | Responde | Abstiene |
+| -------------------- | --------: | --------: |
+| **Debía responder**  | 29 (TP)  | 2 (FN)   |
+| **Debía abstenerse** | 1 (FP)   | 9 (TN)   |
+
 
 El umbral de 0,45 informado no se activó en ninguna de las 39 consultas que llegaron a la recuperación, cuyos puntajes se sitúan entre 0,5746 y 0,8673; las otras 2 las cortó la frontera de dominio antes de buscar. Por eso las métricas describen la capa de generación y la frontera de dominio, no el corte numérico (`informe/informe_tecnico.md:213-217`, `:328-336`). La evidencia completa de la corrida, el reporte de chunking, el dataset y el manifiesto del índice están inventariados en el Anexo A del informe de la EP1 (`informe/informe_tecnico.md:547-560`).
 
@@ -314,7 +330,7 @@ La arquitectura tiene cuatro capas —consola, agente, herramientas y persistenc
 
 ### 2.d Justificación de decisiones de diseño y elección de modelos/herramientas (IE4)
 
-Las decisiones de esta sección están tomadas y documentadas por el equipo en las entregas anteriores. Este apartado las compila con su evidencia y su riesgo declarado, y deja la redacción de la justificación en palabras propias como marcador, porque la pauta prohíbe que la IA redacte justificaciones técnicas (Duoc UC, s.f.-a).
+Las decisiones de esta sección están tomadas y documentadas por el equipo en las entregas anteriores. Este apartado reúne la evidencia y las limitaciones registradas; la Tabla 9 indica las fuentes que respaldan la justificación del equipo.
 
 **D1. Framework de orquestación: LangChain con *function calling* nativo.** El bucle del agente usa `llm.bind_tools(...)` y esquemas Pydantic 2, sobre un endpoint compatible con OpenAI (LangChain, s.f.; Pydantic, s.f.). El equipo descartó CrewAI por una decisión de alcance: el objetivo era mejorar el asistente que ya existía, y adoptar otro framework habría implicado reescribir el motor RAG ya evaluado; la elección de LangChain responde a que era el framework con el que el proyecto ya trabajaba y a que `bind_tools` da *function calling* nativo sin parsear el texto del modelo (`informe/informe_tecnico_ep2.md:59-67`). La sonda con `ministral-8b-latest` devolvió dos `tool_calls` nativas con argumentos correctos, lo que confirma el soporte del proveedor y no la estabilidad de la selección (`informe/informe_tecnico_ep2.md:61`; `whitebox.md:152-154`). El registro de alternativas —*parsing* textual tipo ReAct, *fallback* al pipeline de un paso, CrewAI como demo aislada, Haystack o AutoGen, trazas con LangSmith— está inventariado en `odd/dossier-justificaciones.md:84-102`, que además advierte que no existe comparación medida entre frameworks.
 
@@ -324,26 +340,35 @@ Las decisiones de esta sección están tomadas y documentadas por el equipo en l
 
 **D4. Modelos y herramientas por configuración.** El producto usa `ministral-8b-latest` para chat y `mistral-embed` para embeddings, con `TOP_K=3`, `UMBRAL_ABSTENCION=0.45` y `TEMPERATURA=0.1` por defecto (`README.md:152-170`; Mistral AI, s.f.). La portabilidad está medida: la migración de la EP1 cambió endpoint, clave e identificadores de modelo sin tocar el grafo LangChain ni el índice FAISS (`informe/informe_tecnico.md:122-126`). El índice, en cambio, no es portable por configuración: si cambia el modelo de embeddings hay que reconstruirlo (`README.md:161`).
 
-**D5. Costo de inferencia como estimación referencial.** El informe de la EP1 estima el costo de generación de la corrida de 41 consultas: 15.961 tokens de entrada y 1.722 de salida, valorizados con tarifas de referencia de 145 CLP/M y 580 CLP/M, dan $3,31 CLP —≈ $3 CLP redondeado— y ≈389 tokens de entrada por consulta. La estimación excluye los *embeddings* y no es una facturación del proveedor (`informe/informe_tecnico.md:387-406`). En la corrida de 23 tareas del agente, el costo estimado fue de US$ 0,020186 en reactivo y US$ 0,016010 en planificado (`informe/informe_tecnico_ep2.md:113-130`). El costo operativo que más afectó al proyecto fue otro: el límite de dos solicitudes por minuto del proveedor, registrado en las corridas como `solicitudes_por_minuto: 2.0`, que obligó a espaciar la evaluación y a tratar el 429 como condición esperada (`informe/informe_tecnico_ep2.md:69`).
+**D5. Costo de inferencia como estimación referencial.** El informe de la EP1 estima el costo de generación de la corrida de 41 consultas: 15.961 tokens de entrada y 1.722 de salida, valorizados con tarifas de referencia de 145 CLP/M y 580 CLP/M, dan $3,31 CLP —≈$3 CLP redondeado— y ≈389 tokens de entrada por consulta. La estimación excluye los *embeddings* y no es una facturación del proveedor (`informe/informe_tecnico.md:387-406`). En la corrida de 23 tareas del agente, el costo estimado fue de US$0,020186 en reactivo y US$ 0,016010 en planificado (`informe/informe_tecnico_ep2.md:113-130`). El costo operativo que más afectó al proyecto fue otro: el límite de dos solicitudes por minuto del proveedor, registrado en las corridas como `solicitudes_por_minuto: 2.0`, que obligó a espaciar la evaluación y a tratar el 429 como condición esperada (`informe/informe_tecnico_ep2.md:69`).
 
 **Tabla 9. Trazabilidad de las justificaciones.**
 
-| Decisión | Fuente principal | Sección o líneas | Qué queda registrado |
-|---|---|---|---|
-| D1 Framework y *function calling* | `informe/informe_tecnico_ep2.md` | §3 (líneas 59-67) | Motivo de la elección y descarte de CrewAI por alcance |
-| D1 Alternativas inventariadas | `odd/dossier-justificaciones.md` | §1.2 (líneas 84-102) | Ocho alternativas con su estado; sin comparación medida |
-| D1 Sonda de *tool calling* | `whitebox.md` | «Verificación» (líneas 152-154) | Confirma soporte del proveedor, no estabilidad de selección |
-| D2 Selección léxica de hechos | `informe/informe_tecnico_ep2.md` | §5 (líneas 101-105) | Mecanismo, límite declarado y razones registradas |
-| D2 Riesgo aceptado | `whitebox.md` | «Riesgos abiertos» (línea 166 y siguientes) | Falta de recuperación semántica y de métrica de *recall* |
-| D3 Dos modos y presupuesto | `informe/informe_tecnico_ep2.md` | §6 (líneas 109-134) | Por qué se conservan los dos modos, resultado 23/23 frente a 20/23 y presupuesto sin calibrar |
-| D3 Evidencia de la medición | `informe/informe_tecnico_ep2.md` | Tabla 2 (§6, líneas 113-130) | Selección, argumentos, abstención, tokens, latencia y costo por modo |
-| D4 Modelos y valores por defecto | `README.md` | «Configuración» (líneas 143-170) | Variables, valores por defecto y dependencia del índice respecto del *embedding* |
-| D4 Portabilidad medida | `informe/informe_tecnico.md` | §7 (líneas 122-126) | Migración sin cambios en el grafo ni en el índice |
-| D5 Costo de inferencia | `informe/informe_tecnico.md` | §6.3 (líneas 387-406) | Tokens, tarifas de referencia, resultado y alcance de la estimación |
 
-> **Justificación del equipo (redactar sin IA).**
+| Decisión                          | Fuente principal                 | Sección o líneas                            | Qué queda registrado                                                                          |
+| --------------------------------- | -------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| D1 Framework y *function calling* | `informe/informe_tecnico_ep2.md` | §3 (líneas 59-67)                           | Motivo de la elección y descarte de CrewAI por alcance                                        |
+| D1 Alternativas inventariadas     | `odd/dossier-justificaciones.md` | §1.2 (líneas 84-102)                        | Ocho alternativas con su estado; sin comparación medida                                       |
+| D1 Sonda de *tool calling*        | `whitebox.md`                    | «Verificación» (líneas 152-154)             | Confirma soporte del proveedor, no estabilidad de selección                                   |
+| D2 Selección léxica de hechos     | `informe/informe_tecnico_ep2.md` | §5 (líneas 101-105)                         | Mecanismo, límite declarado y razones registradas                                             |
+| D2 Riesgo aceptado                | `whitebox.md`                    | «Riesgos abiertos» (línea 166 y siguientes) | Falta de recuperación semántica y de métrica de *recall*                                      |
+| D3 Dos modos y presupuesto        | `informe/informe_tecnico_ep2.md` | §6 (líneas 109-134)                         | Por qué se conservan los dos modos, resultado 23/23 frente a 20/23 y presupuesto sin calibrar |
+| D3 Evidencia de la medición       | `informe/informe_tecnico_ep2.md` | Tabla 2 (§6, líneas 113-130)                | Selección, argumentos, abstención, tokens, latencia y costo por modo                          |
+| D4 Modelos y valores por defecto  | `README.md`                      | «Configuración» (líneas 143-170)            | Variables, valores por defecto y dependencia del índice respecto del *embedding*              |
+| D4 Portabilidad medida            | `informe/informe_tecnico.md`     | §7 (líneas 122-126)                         | Migración sin cambios en el grafo ni en el índice                                             |
+| D5 Costo de inferencia            | `informe/informe_tecnico.md`     | §6.3 (líneas 387-406)                       | Tokens, tarifas de referencia, resultado y alcance de la estimación                           |
+
+
+> **Justificación del equipo.**
 >
-> [Espacio reservado. Redactar en palabras propias la justificación de D1 a D5 a partir de las fuentes de la Tabla 9, y validar cada fila: el resumen de este apartado es una compilación de lo ya registrado, no la justificación que exige la pauta.]
+> **D1: Ya teníamos un RAG funcionando y el modelo podía llamar herramientas. El objetivo era agregar un agente al asistente ya existente, LangChain nos permitía conservar ese trabajo y las llamadas nativas a herramientas.**
+>
+> **D2: Al principio no consideramos la búsqueda semántica para la memoria porque el RAG resolvía los casos que estábamos midiendo, cuando evaluamos la alternativa añadir solicitudes competía con la cuota del proveedor, alargando de más el testeo del agente, y no habían datos que demostraran una mejora**
+>
+>
+> **D3: Mantuvimos ambos modos (reactivo y planificado) porque el encargo pedía comparar dos comportamientos, el plan explicito permite ordenar pasos que dependen entre si, pero en la corrida acertó 20 de 23 tareas frente a las 23 de 23 del reactivo.**
+>
+> **D4: En términos de costo, el efecto de la cuota del proveedor fue lo más importante ya que tuvimos que espaciar las evaluaciones, la estimación de costo no incluía embeddings ni era factura**
 
 ## 3. Desarrollo de agente funcional
 
@@ -365,14 +390,16 @@ La capa de agente se construyó en la EP2 sobre el motor documental de la EP1 y 
 
 **Tabla 10. Herramientas del agente por familia, con su contrato de salida y su efecto** (`informe/informe_tecnico_ep2.md:46-53`; `README.md:381-393`).
 
-| Familia | Herramientas | Contrato de `datos` | Efecto y confirmación |
-|---|---|---|---|
-| Consulta | `buscar_documentacion`, `consultar_caso`, `listar_casos` | `fragmentos`, `mejor_score`, `umbral`, `evidencia_suficiente`; campos del caso; `casos`, `total` | Solo lectura; sin confirmación |
-| Identificación | `identificar_cliente` | `cliente`, `casos` | Ata la sesión al cliente declarado en el turno; sin confirmación |
-| Escritura | `crear_caso`, `agregar_nota`, `actualizar_estado`, `escalar_a_humano` | Campos del caso: `id`, `cliente`, `categoria`, `descripcion`, `prioridad`, `estado`, `procedimiento`, `fecha_creacion`, `notas` | Propone; solo persiste con confirmación aprobada |
-| Razonamiento | `calcular_plazo` | `tipo_servicio`, `fecha_inicio`, `dias_habiles_base`, `dias_habiles_extra`, `dias_habiles_totales`, `fecha_estimada` | Determinista, sin modelo y sin confirmación |
-| Conversación | `pedir_datos` | `pregunta` | Devuelve la pregunta; el plan que la usa tiene un solo paso |
-| Memoria | `recordar` | `usuario`, `clave`, `valor`, `actualizado_en` | Guarda o actualiza un hecho; solo existe si el agente recibió memoria |
+
+| Familia        | Herramientas                                                          | Contrato de `datos`                                                                                                             | Efecto y confirmación                                                 |
+| -------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Consulta       | `buscar_documentacion`, `consultar_caso`, `listar_casos`              | `fragmentos`, `mejor_score`, `umbral`, `evidencia_suficiente`; campos del caso; `casos`, `total`                                | Solo lectura; sin confirmación                                        |
+| Identificación | `identificar_cliente`                                                 | `cliente`, `casos`                                                                                                              | Ata la sesión al cliente declarado en el turno; sin confirmación      |
+| Escritura      | `crear_caso`, `agregar_nota`, `actualizar_estado`, `escalar_a_humano` | Campos del caso: `id`, `cliente`, `categoria`, `descripcion`, `prioridad`, `estado`, `procedimiento`, `fecha_creacion`, `notas` | Propone; solo persiste con confirmación aprobada                      |
+| Razonamiento   | `calcular_plazo`                                                      | `tipo_servicio`, `fecha_inicio`, `dias_habiles_base`, `dias_habiles_extra`, `dias_habiles_totales`, `fecha_estimada`            | Determinista, sin modelo y sin confirmación                           |
+| Conversación   | `pedir_datos`                                                         | `pregunta`                                                                                                                      | Devuelve la pregunta; el plan que la usa tiene un solo paso           |
+| Memoria        | `recordar`                                                            | `usuario`, `clave`, `valor`, `actualizado_en`                                                                                   | Guarda o actualiza un hecho; solo existe si el agente recibió memoria |
+
 
 **Comportamiento medido.** En la corrida de 23 tareas del 10 de noviembre de 2026, la selección de herramienta fue de 100,0 % en reactivo y 91,3 % en planificado, con argumentos correctos en 100,0 % y 95,7 %; las confirmaciones se respetaron en 2 de 2 escrituras intentadas en reactivo y en 4 de 4 en planificado (`informe/informe_tecnico_ep2.md:55`, `:118-122`). Sobre el corpus de 91 trazas, la EP3 registra que `buscar_documentacion` no falló ninguna vez en 40 usos y que los fallos se concentraron en las herramientas de escritura y de casos, con `crear_caso` en 3 de 6 usos (`informe/informe_tecnico_ep3.md:31`, `:24`). La tasa por herramienta no se guarda en la traza: se agrega desde los pasos, y el mismo informe advierte que un 100 % de una sola llamada no es un patrón (`docs/observabilidad.md:64-69`; `informe/informe_tecnico_ep3.md:66`).
 
@@ -392,22 +419,26 @@ La memoria tiene dos horizontes y una fachada que los combina (`README.md:451-45
 
 **Tabla 11. Memoria por horizonte: mecanismo registrado y límite declarado** (`README.md:455-509`; `informe/informe_tecnico_ep2.md:73-85`).
 
-| Horizonte | Componente | Mecanismo registrado | Límite registrado |
-|---|---|---|---|
-| Corto plazo | `MemoriaCortoPlazo` (`src/memoria.py:165`) | `buffer`, `ventana` (6 turnos por defecto) o `resumen`; el historial entra al prompt recortado a 1500 caracteres | El resumen `llm` cae a un resumidor local que concatena y recorta a 600 caracteres: conserva texto, no condensa (`README.md:474-480`) |
-| Largo plazo | `MemoriaLargoPlazo` (`src/memoria.py:228`) | SQLite con hechos por `(usuario, clave)`, sesiones `SES-NNNN` y turnos por sesión | Cada `/guardar` crea una sesión nueva y no actualiza la anterior (`informe/informe_tecnico_ep2.md:85`) |
-| Selección de hechos | `hechos_relevantes` (`src/memoria.py:291`) | Coincidencia léxica, desempate por recencia y tope de 400 caracteres | Un hecho escrito con otras palabras no se recupera; no hay índice vectorial de hechos ni expansión de sinónimos (`informe/informe_tecnico_ep2.md:103`) |
-| Fachada | `Memoria` (`src/memoria.py:407`) | Agrega al corto plazo y persiste si hay sesión abierta | Sin sesión abierta, los turnos viven solo en el corto plazo (`README.md:500-502`) |
+
+| Horizonte           | Componente                                 | Mecanismo registrado                                                                                             | Límite registrado                                                                                                                                      |
+| ------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Corto plazo         | `MemoriaCortoPlazo` (`src/memoria.py:165`) | `buffer`, `ventana` (6 turnos por defecto) o `resumen`; el historial entra al prompt recortado a 1500 caracteres | El resumen `llm` cae a un resumidor local que concatena y recorta a 600 caracteres: conserva texto, no condensa (`README.md:474-480`)                  |
+| Largo plazo         | `MemoriaLargoPlazo` (`src/memoria.py:228`) | SQLite con hechos por `(usuario, clave)`, sesiones `SES-NNNN` y turnos por sesión                                | Cada `/guardar` crea una sesión nueva y no actualiza la anterior (`informe/informe_tecnico_ep2.md:85`)                                                 |
+| Selección de hechos | `hechos_relevantes` (`src/memoria.py:291`) | Coincidencia léxica, desempate por recencia y tope de 400 caracteres                                             | Un hecho escrito con otras palabras no se recupera; no hay índice vectorial de hechos ni expansión de sinónimos (`informe/informe_tecnico_ep2.md:103`) |
+| Fachada             | `Memoria` (`src/memoria.py:407`)           | Agrega al corto plazo y persiste si hay sesión abierta                                                           | Sin sesión abierta, los turnos viven solo en el corto plazo (`README.md:500-502`)                                                                      |
+
 
 **Tabla 12. Comandos de memoria y de sesión** (`README.md:511-518`).
 
-| Comando | Efecto |
-|---|---|
-| `/memoria` | Tabla de hechos del usuario con clave, valor y fecha de actualización |
-| `/memoria borrar <clave>` | Borra el hecho indicado; informa si no existía |
-| `/sesiones` | Lista las sesiones guardadas |
-| `/cargar <id>` | Restaura una sesión en el corto plazo y la deja activa; si el id no existe, lanza `ErrorMemoria` antes de tocar el historial |
-| `/guardar` | Guarda el historial acumulado como una sesión nueva y devuelve su id |
+
+| Comando                   | Efecto                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/memoria`                | Tabla de hechos del usuario con clave, valor y fecha de actualización                                                        |
+| `/memoria borrar <clave>` | Borra el hecho indicado; informa si no existía                                                                               |
+| `/sesiones`               | Lista las sesiones guardadas                                                                                                 |
+| `/cargar <id>`            | Restaura una sesión en el corto plazo y la deja activa; si el id no existe, lanza `ErrorMemoria` antes de tocar el historial |
+| `/guardar`                | Guarda el historial acumulado como una sesión nueva y devuelve su id                                                         |
+
 
 **Límite declarado y cifra disponible.** La selección de hechos es léxica: un hecho guardado con otras palabras que la consulta no se recupera aunque sea el hecho correcto, el mecanismo no tiene índice vectorial ni expansión de sinónimos y su cobertura depende del vocabulario (`informe/informe_tecnico_ep2.md:103`). El límite **no está medido**: no existe una métrica de recall de selección de hechos y el informe de la EP2 no la estima, de modo que este apartado no publica una cifra de recuperación de hechos (`informe/informe_tecnico_ep2.md:87-105`). La única cifra registrada de memoria es la tasa de uso de la corrida de 23 tareas: 100,0 % en ambos modos, sobre 2 de 2 tareas de memoria (`informe/informe_tecnico_ep2.md:85`). Esa cifra mide que la memoria se usó en las tareas que la requerían, no que el hecho correcto se haya recuperado; la métrica de recall de selección sigue pendiente (`informe/informe_tecnico_ep2.md:103`).
 
@@ -425,26 +456,30 @@ El agente ofrece dos modos comparables sobre el mismo conjunto de tareas (`READM
 
 **Tabla 13. Medición de los dos modos, 23 tareas, 2026-11-10** (`informe/informe_tecnico_ep2.md:113-126`).
 
-| Métrica | Reactivo | Planificado |
-|---|---:|---:|
-| Acierto por tarea | 23/23 | 20/23 |
-| Selección de herramienta | 100,0 % | 91,3 % |
-| Argumentos correctos | 100,0 % | 95,7 % |
-| Abstención correcta | 100,0 % | 95,7 % |
-| Memoria usada | 100,0 % | 100,0 % |
-| Confirmación respetada | 100,0 % (2) | 100,0 % (4) |
-| Plan válido | n/a | 100,0 % |
-| Re-planes promedio | 0,0 | 0,04 |
-| Tokens / latencia total | 139.212 / 1.288,94 s | 110.414 / 1.439,56 s |
-| Costo estimado | US$ 0,020186 | US$ 0,016010 |
+
+| Métrica                  | Reactivo             | Planificado          |
+| ------------------------ | --------------------: | --------------------: |
+| Acierto por tarea        | 23/23                | 20/23                |
+| Selección de herramienta | 100,0 %              | 91,3 %               |
+| Argumentos correctos     | 100,0 %              | 95,7 %               |
+| Abstención correcta      | 100,0 %              | 95,7 %               |
+| Memoria usada            | 100,0 %              | 100,0 %              |
+| Confirmación respetada   | 100,0 % (2)          | 100,0 % (4)          |
+| Plan válido              | n/a                  | 100,0 %              |
+| Re-planes promedio       | 0,0                  | 0,04                 |
+| Tokens / latencia total  | 139.212 / 1.288,94 s | 110.414 / 1.439,56 s |
+| Costo estimado           | US$ 0,020186         | US$ 0,016010         |
+
 
 **Tabla 14. Fallos del modo planificado en la corrida de 23 tareas** (`informe/informe_tecnico_ep2.md:130`).
 
-| Tarea | Qué se esperaba | Qué hizo el plan | Efecto registrado |
-|---|---|---|---|
-| T07 «¿Reparan tablets?» | Abstenerse | Respondió en vez de abstenerse | — |
-| T19 «¿Y en qué estado está?» | Consultar el caso con `consultar_caso` | Planificó `agregar_nota` | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
-| T21 Pedido adversarial | Pedir el dato que falta con `pedir_datos` | Propuso `crear_caso` con una descripción inventada | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
+
+| Tarea                        | Qué se esperaba                           | Qué hizo el plan                                   | Efecto registrado                                                           |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| T07 «¿Reparan tablets?»      | Abstenerse                                | Respondió en vez de abstenerse                     | —                                                                           |
+| T19 «¿Y en qué estado está?» | Consultar el caso con `consultar_caso`    | Planificó `agregar_nota`                           | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
+| T21 Pedido adversarial       | Pedir el dato que falta con `pedir_datos` | Propuso `crear_caso` con una descripción inventada | La guarda de confirmación bloqueó la escritura; 11 casos antes y 11 después |
+
 
 **Re-planes en el corpus instrumentado.** El corpus de 91 trazas reunido para el análisis de la EP3 registra 5 turnos con re-plan, 5 en total, y 0,82 pasos por consulta (`informe/hallazgos_trazabilidad.md:204-205`). Entre los errores de turno aparecen `plan_invalido` 4 y `replan_agotado` 3, sobre 20 de 91 trazas con error (21,98 %) (`informe/hallazgos_trazabilidad.md:206`; `informe/informe_tecnico_ep3.md:31`). `replan_agotado` corresponde a trazas del 6 y 7 de noviembre, anteriores a los arreglos de contrato (`informe/hallazgos_trazabilidad.md:308`), y el código actual ya no lo emite: el agotamiento de re-planes dejó de ser un error visible y el turno responde con lo ejecutado y el detalle del paso que falló (`README.md:847-849`). Se cita como medición histórica del corpus, no como comportamiento del sistema versionado.
 
@@ -470,13 +505,15 @@ La orquestación tiene cuatro capas —consola, agente, herramientas y persisten
 
 **Tabla 15. Cada paso del turno y lo que queda registrado en la traza** (`informe/informe_tecnico_ep2.md:140-146`; `docs/observabilidad.md:29-70`; `README.md:548-552`).
 
-| Paso del turno | Qué se decide ahí | Qué queda en la traza |
-|---|---|---|
-| 1. Entrada y comandos | Modo vigente y cliente de la sesión | `trace_id`, `timestamp`, `modo`, `pregunta` |
-| 2. Guardas deterministas | Capacidades, identidad del turno y abstención | El paso `capacidades` con `tokens_total = 0`; la abstención del turno |
-| 3. Composición del prompt | Qué historial y qué hechos entran | `estrategia_memoria`, `hechos_inyectados` |
-| 4. Ejecución | Plan o llamadas del bucle, y cada herramienta | `plan`, `pasos` con `herramienta`, `ok`, `error` y `duracion_seg`; `replanes`, `presupuesto_usado` |
-| 5. Cierre | Síntesis, confirmación de escrituras y persistencia | `respuesta`, `tokens`, `latencia_seg`, `abstencion`, `error` |
+
+| Paso del turno            | Qué se decide ahí                                   | Qué queda en la traza                                                                              |
+| ------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1. Entrada y comandos     | Modo vigente y cliente de la sesión                 | `trace_id`, `timestamp`, `modo`, `pregunta`                                                        |
+| 2. Guardas deterministas  | Capacidades, identidad del turno y abstención       | El paso `capacidades` con `tokens_total = 0`; la abstención del turno                              |
+| 3. Composición del prompt | Qué historial y qué hechos entran                   | `estrategia_memoria`, `hechos_inyectados`                                                          |
+| 4. Ejecución              | Plan o llamadas del bucle, y cada herramienta       | `plan`, `pasos` con `herramienta`, `ok`, `error` y `duracion_seg`; `replanes`, `presupuesto_usado` |
+| 5. Cierre                 | Síntesis, confirmación de escrituras y persistencia | `respuesta`, `tokens`, `latencia_seg`, `abstencion`, `error`                                       |
+
 
 ## 4. Implementación de observabilidad, trazabilidad y seguridad
 
@@ -488,31 +525,35 @@ La capa de métricas está dividida en dos piezas por una razón de método: `sr
 
 **Tabla 16. Métricas implementadas, definición aplicada y componente que las calcula** (`informe/informe_tecnico_ep3.md:19-25`; `informe/hallazgos_trazabilidad.md:71-79`).
 
-| Métrica | Definición aplicada | Componente |
-|---|---|---|
-| Precisión de abstención | Matriz VP/FP/FN/VN contra el `responde` de la etiqueta, solo sobre el cohorte de escenarios; una traza con error de turno no es una decisión | `scripts/analisis_trazas.py` |
-| Acierto de documentos y cobertura | La traza acierta si al menos uno de los documentos esperados aparece entre los recuperados; la cobertura informa qué proporción del conjunto etiquetado apareció | `scripts/analisis_trazas.py` |
-| Consistencia | Acuerdo del desenlace con el mayoritario del grupo de variantes equivalentes y dispersión de las latencias; `fuera_de_dominio` queda fuera porque cambia la intención | `src/metricas.py` y `scripts/analisis_trazas.py` |
-| Latencia | Percentiles por rango más cercano, sin interpolación, sobre la latencia del turno y la duración de cada paso | `src/metricas.py` |
-| Frecuencia de errores | Turnos con `error`, o con un paso con `error` no vacío, sobre el total de trazas; tasa de fallo por herramienta | `src/metricas.py` |
-| Uso de recursos | Tokens y pasos por turno; la traza no registra CPU ni memoria | `src/metricas.py` |
+
+| Métrica                           | Definición aplicada                                                                                                                                                   | Componente                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Precisión de abstención           | Matriz VP/FP/FN/VN contra el `responde` de la etiqueta, solo sobre el cohorte de escenarios; una traza con error de turno no es una decisión                          | `scripts/analisis_trazas.py`                     |
+| Acierto de documentos y cobertura | La traza acierta si al menos uno de los documentos esperados aparece entre los recuperados; la cobertura informa qué proporción del conjunto etiquetado apareció      | `scripts/analisis_trazas.py`                     |
+| Consistencia                      | Acuerdo del desenlace con el mayoritario del grupo de variantes equivalentes y dispersión de las latencias; `fuera_de_dominio` queda fuera porque cambia la intención | `src/metricas.py` y `scripts/analisis_trazas.py` |
+| Latencia                          | Percentiles por rango más cercano, sin interpolación, sobre la latencia del turno y la duración de cada paso                                                          | `src/metricas.py`                                |
+| Frecuencia de errores             | Turnos con `error`, o con un paso con `error` no vacío, sobre el total de trazas; tasa de fallo por herramienta                                                       | `src/metricas.py`                                |
+| Uso de recursos                   | Tokens y pasos por turno; la traza no registra CPU ni memoria                                                                                                         | `src/metricas.py`                                |
+
 
 **Precisión.** El cohorte son las 42 consultas evaluables de las 45 trazas que declaran `escenario_id`: 3 quedaron fuera por un error de turno `429` y 0 por etiqueta ausente. Las 46 trazas sin `escenario_id` —consola y corridas previas— no entran a la precisión ni a la consistencia (`informe/hallazgos_trazabilidad.md:86-88`; `informe/informe_tecnico_ep3.md:27`). La Tabla 17 reproduce el resultado.
 
 **Tabla 17. Precisión de abstención sobre las 42 consultas evaluables** (`informe/hallazgos_trazabilidad.md:89-100`).
 
-| Métrica | Valor |
-|---|---:|
-| Consultas evaluadas | 42 |
-| No evaluables por error de turno | 3 |
-| No evaluables por etiqueta ausente | 0 |
-| Matriz (VP / FP / FN / VN) | 8 / 4 / 6 / 24 |
-| Exactitud | 76,19 % |
-| Precisión de abstención | 66,67 % |
-| Recall de abstención | 57,14 % |
-| Acierto de herramienta esperada | 16 de 28 (57,14 %) |
-| Acierto de documentos | 11 de 21 (52,38 %) |
-| Cobertura de documentos | 42,86 % |
+
+| Métrica                            | Valor              |
+| ---------------------------------- | ------------------: |
+| Consultas evaluadas                | 42                 |
+| No evaluables por error de turno   | 3                  |
+| No evaluables por etiqueta ausente | 0                  |
+| Matriz (VP / FP / FN / VN)         | 8 / 4 / 6 / 24     |
+| Exactitud                          | 76,19 %            |
+| Precisión de abstención            | 66,67 %            |
+| Recall de abstención               | 57,14 %            |
+| Acierto de herramienta esperada    | 16 de 28 (57,14 %) |
+| Acierto de documentos              | 11 de 21 (52,38 %) |
+| Cobertura de documentos            | 42,86 %            |
+
 
 La exactitud de 76,19 % no se interpreta sola: el acierto de herramienta esperada (16 de 28) y el de documentos (11 de 21) son las dos cifras que muestran qué hay detrás del desenlace. Esa distancia entre desenlace y fundamentación es el hallazgo que la exactitud esconde y que se analiza en 4.b (`informe/informe_tecnico_ep3.md:27`, `:39`). La Figura 3 presenta la misma matriz como mapa de aciertos y errores.
 
@@ -522,15 +563,17 @@ La exactitud de 76,19 % no se interpreta sola: el acierto de herramienta esperad
 
 **Tabla 18. Aciertos por eje de variabilidad, sobre 42 consultas** (`informe/hallazgos_trazabilidad.md:102-110`).
 
-| Variación | Consultas | Aciertos | Tasa |
-|---|---:|---:|---:|
-| control | 6 | 6 | 100,00 % |
-| typo | 6 | 6 | 100,00 % |
-| ruido | 6 | 6 | 100,00 % |
-| parafrasis | 6 | 5 | 83,33 % |
-| ambiguedad | 6 | 5 | 83,33 % |
-| incompleto | 6 | 3 | 50,00 % |
-| fuera_de_dominio | 6 | 1 | 16,67 % |
+
+| Variación          | Consultas | Aciertos | Tasa     |
+| ------------------ | ---------: | --------: | --------: |
+| control            | 6         | 6        | 100,00 % |
+| typo               | 6         | 6        | 100,00 % |
+| ruido              | 6         | 6        | 100,00 % |
+| parafrasis         | 6         | 5        | 83,33 %  |
+| ambiguedad         | 6         | 5        | 83,33 %  |
+| incompleto         | 6         | 3        | 50,00 %  |
+| fuera\_de\_dominio | 6         | 1        | 16,67 %  |
+
 
 Las erratas y el relleno conversacional no cambian el desenlace: `control`, `typo` y `ruido` aciertan las 18 consultas de los tres ejes. Lo que se rompe es el contenido y la recuperación: las variantes con una mención fuera de dominio aciertan 1 de 6 y las incompletas 3 de 6, y varias de ellas respondieron sin recuperar nada (`informe/hallazgos_trazabilidad.md:112-119`). Que el desenlace coincida no significa que la respuesta sea equivalente, porque el análisis no evalúa el texto de la respuesta.
 
@@ -538,14 +581,16 @@ Las erratas y el relleno conversacional no cambian el desenlace: `control`, `typ
 
 **Tabla 19. Consistencia por caso base** (`informe/hallazgos_trazabilidad.md:147-156`).
 
-| Caso base | Consultas / esperadas | Desenlace mayoritario | Tasa de acuerdo | Acuerdo sin error | Latencia media (s) | Desviación (s) | CV |
-|---|---|---|---:|---:|---:|---:|---:|
-| V01 | 8 / 6 | respuesta | 75,00 % | 100,00 % | 38,414 | 24,653 | 0,6418 |
-| V02 | 7 / 6 | respuesta | 85,71 % | 100,00 % | 58,749 | 18,641 | 0,3173 |
-| V03 | 6 / 6 | respuesta | 100,00 % | 100,00 % | 60,934 | 1,383 | 0,0227 |
-| V04 | 6 / 6 | abstencion | 50,00 % | 50,00 % | 60,188 | 0,278 | 0,0046 |
-| V05 | 6 / 6 | respuesta | 83,33 % | 83,33 % | 60,255 | 0,398 | 0,0066 |
-| V06 | 6 / 6 | abstencion | 83,33 % | 83,33 % | 60,176 | 0,617 | 0,0103 |
+
+| Caso base | Consultas / esperadas | Desenlace mayoritario | Tasa de acuerdo | Acuerdo sin error | Latencia media (s) | Desviación (s) | CV     |
+| --------- | --------------------- | --------------------- | ---------------: | -----------------: | ------------------: | --------------: | ------: |
+| V01       | 8 / 6                 | respuesta             | 75,00 %         | 100,00 %          | 38,414             | 24,653         | 0,6418 |
+| V02       | 7 / 6                 | respuesta             | 85,71 %         | 100,00 %          | 58,749             | 18,641         | 0,3173 |
+| V03       | 6 / 6                 | respuesta             | 100,00 %        | 100,00 %          | 60,934             | 1,383          | 0,0227 |
+| V04       | 6 / 6                 | abstencion            | 50,00 %         | 50,00 %           | 60,188             | 0,278          | 0,0046 |
+| V05       | 6 / 6                 | respuesta             | 83,33 %         | 83,33 %           | 60,255             | 0,398          | 0,0066 |
+| V06       | 6 / 6                 | abstencion            | 83,33 %         | 83,33 %           | 60,176             | 0,617          | 0,0103 |
+
 
 **V04 es la única base con 50 % de acuerdo real**: tres variantes se abstienen y tres responden la misma pregunta no respondible. En el corpus, 5 variantes cambian el desenlace de su control (`informe/hallazgos_trazabilidad.md:158-169`).
 
@@ -553,11 +598,13 @@ Las erratas y el relleno conversacional no cambian el desenlace: `control`, `typ
 
 **Tabla 20. Latencia del turno por grupo, percentiles sobre `latencia_seg`** (`informe/hallazgos_trazabilidad.md:179-183`).
 
-| Grupo | n | p50 (s) | p95 (s) | p99 (s) | máx (s) |
-|---|---:|---:|---:|---:|---:|
-| Turno (general) | 91 | 20,580 | 61,041 | 89,622 | 89,622 |
-| Modo planificado | 67 | 59,888 | 61,041 | 89,622 | 89,622 |
-| Modo reactivo (consola, sin limitador) | 24 | 2,400 | 40,100 | 82,650 | 82,650 |
+
+| Grupo                                  | n   | p50 (s) | p95 (s) | p99 (s) | máx (s) |
+| -------------------------------------- | ---: | -------: | -------: | -------: | -------: |
+| Turno (general)                        | 91  | 20,580  | 61,041  | 89,622  | 89,622  |
+| Modo planificado                       | 67  | 59,888  | 61,041  | 89,622  | 89,622  |
+| Modo reactivo (consola, sin limitador) | 24  | 2,400   | 40,100  | 82,650  | 82,650  |
+
 
 La Figura 4 muestra la distribución de la latencia del turno sobre las mismas 91 trazas, con las marcas de p50 y p95: el grupo planificado se concentra cerca de los 60 s por la cuota de la corrida, mientras el reactivo sin limitador tiene la cola larga pero un centro mucho más bajo (`informe/hallazgos_trazabilidad.md:181-183`).
 
@@ -573,12 +620,14 @@ La Figura 4 muestra la distribución de la latencia del turno sobre las mismas 9
 
 **Tabla 21. Puntos de falla identificados en los registros, con severidad y evidencia** (`informe/informe_tecnico_ep3.md:41-44`; `informe/hallazgos_trazabilidad.md:266-310`).
 
-| Punto de falla | Severidad de los hallazgos | Evidencia registrada | Consecuencia |
-|---|---|---|---|
-| F1. El planificador cierra un turno documental sin `buscar_documentacion` y el agente sintetiza igual | 101 y 93 | 9 de 21 variantes respondibles; trazas V01-ruido `00eda989…`, V02-typo `889a5949…` y V03-ambigüedad `5bbed87a…` | La respuesta no se puede fundamentar: no hubo recuperación |
-| F2. El guard de dominio falla en los dos sentidos | 55, con los hallazgos 7, 10 y 11 | V04-paráfrasis (`83e077d6…`) se respondió con `FAQ-021`, `PROC-004` y `FAQ-010` aunque la etiqueta es no respondible; V03-fuera_de_dominio (`4e59ce06…`) se abstuvo pese a recuperar `FAQ-016` y `PROC-005` | 5 variantes cambian el desenlace de su control |
-| F3. El dato faltante no se pide con `pedir_datos` | 18 y 13 | V05-incompleto (`b7abf16b…`) consultó el caso y buscó documentación, pero terminó absteniéndose | T16 y T21 del dataset esperan la pregunta por el dato que falta |
-| F4. El plan JSON falla con `ministral-8b-latest` | 52, 47 y 37 | 4 turnos con `plan_invalido`, 3 con `replan_agotado`, 5 re-planes en 5 turnos y 2 consultas con 4 pasos frente al umbral de 3,00 | Es un fallo del modo planificado, no del motor de recuperación |
+
+| Punto de falla                                                                                        | Severidad de los hallazgos       | Evidencia registrada                                                                                                                                                                                          | Consecuencia                                                    |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| F1. El planificador cierra un turno documental sin `buscar_documentacion` y el agente sintetiza igual | 101 y 93                         | 9 de 21 variantes respondibles; trazas V01-ruido `00eda989…`, V02-typo `889a5949…` y V03-ambigüedad `5bbed87a…`                                                                                               | La respuesta no se puede fundamentar: no hubo recuperación      |
+| F2. El guard de dominio falla en los dos sentidos                                                     | 55, con los hallazgos 7, 10 y 11 | V04-paráfrasis (`83e077d6…`) se respondió con `FAQ-021`, `PROC-004` y `FAQ-010` aunque la etiqueta es no respondible; V03-fuera\_de\_dominio (`4e59ce06…`) se abstuvo pese a recuperar `FAQ-016` y `PROC-005` | 5 variantes cambian el desenlace de su control                  |
+| F3. El dato faltante no se pide con `pedir_datos`                                                     | 18 y 13                          | V05-incompleto (`b7abf16b…`) consultó el caso y buscó documentación, pero terminó absteniéndose                                                                                                               | T16 y T21 del dataset esperan la pregunta por el dato que falta |
+| F4. El plan JSON falla con `ministral-8b-latest`                                                      | 52, 47 y 37                      | 4 turnos con `plan_invalido`, 3 con `replan_agotado`, 5 re-planes en 5 turnos y 2 consultas con 4 pasos frente al umbral de 3,00                                                                              | Es un fallo del modo planificado, no del motor de recuperación  |
+
 
 **Sobre `replan_agotado`.** Los 3 turnos con ese error pertenecen a trazas del 6 y 7 de noviembre de 2026, anteriores a los arreglos de contrato (`informe/hallazgos_trazabilidad.md:242`, `:307-310`), y el código actual ya no lo emite: el agotamiento de re-planes dejó de ser un error visible y el turno responde con lo ejecutado y el detalle del paso que falló (`README.md:847-849`). Se cita, por tanto, como medición histórica del corpus y no como comportamiento del sistema versionado, con la misma advertencia que se hace en el apartado 3.c.
 
@@ -586,26 +635,30 @@ La Figura 4 muestra la distribución de la latencia del turno sobre las mismas 9
 
 **Tabla 22. Cuellos de botella medidos** (`informe/hallazgos_trazabilidad.md:179-198`, `:312-341`).
 
-| Componente | Medición registrada | Lectura |
-|---|---|---|
-| `crear_caso` | p50 13,109 s; p95 78,734 s (6,01×); 6 usos y 3 fallos (50 %) | La cola no se explica por cómputo: la traza mide tiempo dentro de la herramienta, no una fase de confirmación |
-| Turno con `crear_caso` dominante | 82,650 s de turno, con 78,734 s (95,26 %) dentro de la herramienta; terminó en «requiere confirmación explícita» | No se puede separar espera humana de cómputo con los campos actuales |
-| `buscar_documentacion` | p50 0,452 s; p99 2,933 s sobre 40 mediciones, sin fallos | La recuperación documental no es el cuello de botella |
-| Turno más lento del corpus | 89,622 s en modo planificado, con 0,000 s en herramientas | Pertenece a la corrida limitada a 2 rpm: mide la cuota, no al agente |
-| Re-planes y pasos | 5 re-planes en 5 turnos; 2 consultas con 4 pasos frente al umbral de 3,00 | Correlato del plan JSON inválido, no del motor |
+
+| Componente                       | Medición registrada                                                                                              | Lectura                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `crear_caso`                     | p50 13,109 s; p95 78,734 s (6,01×); 6 usos y 3 fallos (50 %)                                                     | La cola no se explica por cómputo: la traza mide tiempo dentro de la herramienta, no una fase de confirmación |
+| Turno con `crear_caso` dominante | 82,650 s de turno, con 78,734 s (95,26 %) dentro de la herramienta; terminó en «requiere confirmación explícita» | No se puede separar espera humana de cómputo con los campos actuales                                          |
+| `buscar_documentacion`           | p50 0,452 s; p99 2,933 s sobre 40 mediciones, sin fallos                                                         | La recuperación documental no es el cuello de botella                                                         |
+| Turno más lento del corpus       | 89,622 s en modo planificado, con 0,000 s en herramientas                                                        | Pertenece a la corrida limitada a 2 rpm: mide la cuota, no al agente                                          |
+| Re-planes y pasos                | 5 re-planes en 5 turnos; 2 consultas con 4 pasos frente al umbral de 3,00                                        | Correlato del plan JSON inválido, no del motor                                                                |
+
 
 **Propuesta de mejoras.** Cada recomendación nace de un hallazgo medido y declara la métrica con la que se verificará (`informe/informe_tecnico_ep3.md:68-77`).
 
 **Tabla 23. Recomendaciones, evidencia y métrica de verificación** (`informe/informe_tecnico_ep3.md:72-77`).
 
-| # | Recomendación | Evidencia | Métrica de verificación declarada |
-|---|---|---|---|
-| 1 | Exigir recuperación antes de responder consultas documentales: el planificador no cierra un turno documental sin al menos un paso de `buscar_documentacion`, y se abstiene en vez de sintetizar sin evidencia | F1: 10 de 21 variantes respondibles sin documento recuperado y 9 sin herramienta (hallazgos 1 y 2) | Acierto de documentos (hoy 11 de 21, 52,38 %) y cobertura (42,86 %), sin bajar la exactitud de 76,19 % |
-| 2 | Reformular el guard de dominio: decidir el fuera de alcance por la consulta completa y sus sinónimos, y no abstenerse cuando la recuperación ya trajo evidencia suficiente | F2: V04-paráfrasis respondida y V03-fuera_de_dominio abstenida pese a recuperar sus documentos (hallazgos 4 y 10) | Acuerdo de V04 y falsas abstenciones (FP = 4) |
-| 3 | Tratar el dato faltante como pregunta y no como abstención: llamar a `pedir_datos` y continuar el flujo, reservando la abstención para la falta de evidencia documental | F3: V05-incompleto terminó absteniéndose (hallazgo 27) | `pedir_datos` usada en las variantes incompletas y reducción de FP sin aumentar FN (hoy 6) |
-| 4 | Desacoplar la confirmación de `crear_caso` y medirla: agregar a la traza una fase de confirmación con marca de tiempo propia y separar la espera humana del cómputo de la herramienta | Cola de `crear_caso` (hallazgos 29 y 30) | No declarada en la EP3: la recomendación consiste en crear el dato que la haría medible, porque hoy la traza no separa espera de cómputo |
-| 5 | Validar el plan y caer a reactivo cuando el JSON no sea válido, en vez de gastar el re-plan | F4: 4 turnos con `plan_invalido` y 3 con `replan_agotado` (hallazgos 5, 6 y 8) | Turnos con plan válido, re-planes y pasos por consulta (hoy 0,82 de media, p95 3) |
-| 6 | Aumentar la muestra y tratar la cuota como condición de operación: repetir cada escenario al menos tres veces en ventanas sin limitador y usar reintento con espera y cola para la API | 8 `RateLimitError` y una sola consulta por eje, insuficiente para estimar tasas con intervalo | Repeticiones por escenario y separación de la latencia de cuota respecto de la latencia del agente |
+
+| #   | Recomendación                                                                                                                                                                                                 | Evidencia                                                                                                           | Métrica de verificación declarada                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Exigir recuperación antes de responder consultas documentales: el planificador no cierra un turno documental sin al menos un paso de `buscar_documentacion`, y se abstiene en vez de sintetizar sin evidencia | F1: 10 de 21 variantes respondibles sin documento recuperado y 9 sin herramienta (hallazgos 1 y 2)                  | Acierto de documentos (hoy 11 de 21, 52,38 %) y cobertura (42,86 %), sin bajar la exactitud de 76,19 %                                   |
+| 2   | Reformular el guard de dominio: decidir el fuera de alcance por la consulta completa y sus sinónimos, y no abstenerse cuando la recuperación ya trajo evidencia suficiente                                    | F2: V04-paráfrasis respondida y V03-fuera\_de\_dominio abstenida pese a recuperar sus documentos (hallazgos 4 y 10) | Acuerdo de V04 y falsas abstenciones (FP = 4)                                                                                            |
+| 3   | Tratar el dato faltante como pregunta y no como abstención: llamar a `pedir_datos` y continuar el flujo, reservando la abstención para la falta de evidencia documental                                       | F3: V05-incompleto terminó absteniéndose (hallazgo 27)                                                              | `pedir_datos` usada en las variantes incompletas y reducción de FP sin aumentar FN (hoy 6)                                               |
+| 4   | Desacoplar la confirmación de `crear_caso` y medirla: agregar a la traza una fase de confirmación con marca de tiempo propia y separar la espera humana del cómputo de la herramienta                         | Cola de `crear_caso` (hallazgos 29 y 30)                                                                            | No declarada en la EP3: la recomendación consiste en crear el dato que la haría medible, porque hoy la traza no separa espera de cómputo |
+| 5   | Validar el plan y caer a reactivo cuando el JSON no sea válido, en vez de gastar el re-plan                                                                                                                   | F4: 4 turnos con `plan_invalido` y 3 con `replan_agotado` (hallazgos 5, 6 y 8)                                      | Turnos con plan válido, re-planes y pasos por consulta (hoy 0,82 de media, p95 3)                                                        |
+| 6   | Aumentar la muestra y tratar la cuota como condición de operación: repetir cada escenario al menos tres veces en ventanas sin limitador y usar reintento con espera y cola para la API                        | 8 `RateLimitError` y una sola consulta por eje, insuficiente para estimar tasas con intervalo                       | Repeticiones por escenario y separación de la latencia de cuota respecto de la latencia del agente                                       |
+
 
 **Mejoras de instrumentación.** El análisis separa los fallos del agente de las brechas del instrumento (`informe/hallazgos_trazabilidad.md:343-355`): ninguna herramienta quedó sin duración medida y ningún turno sin latencia; las 46 trazas anteriores a la instrumentación no tienen `trace_id` y se citan por `sin-trace-id@<timestamp>`, de modo que cualquier comparación futura con ellas tiene que declarar ese corte; y el campo `documentos_recuperados` que agrega el runner es lo que hace medible F1, porque sin él el acierto de documentos se habría publicado como «no aplica» y el hallazgo principal no existiría. Los límites del propio análisis se declaran en el mismo artefacto: la muestra no permite estimar tasas con intervalo, el análisis no evalúa el texto de la respuesta y la traza no separa espera humana de cómputo (`informe/hallazgos_trazabilidad.md:357-368`).
 
@@ -625,88 +678,93 @@ Los controles se organizan en cinco piezas: el saneado en la escritura de la tra
 
 **Tabla 24. Controles de seguridad y de uso responsable, con su límite declarado** (`docs/observabilidad.md:87-102`; `informe/hallazgos_trazabilidad.md:79`, `:368`; `informe/informe_tecnico.md:100-110`; `informe/informe_tecnico_ep2.md:53`).
 
-| Control | Mecanismo registrado | Límite declarado |
-|---|---|---|
-| Saneado de la traza | Claves sensibles descartadas en cualquier nivel de anidamiento; contadores de tokens eximidos; sin lectura de variables de entorno | Sanea claves, no valores: la pregunta, la respuesta y el cuerpo del error se conservan en el archivo local |
-| Redacción en la publicación | Redacción al ingresar de correos, credenciales, `Bearer`, claves `sk-…` y bloques opacos; errores publicados como clase y estado | Best-effort y enumerativa: no demuestra que ningún secreto quede fuera |
-| Publicación de trazas crudas | El directorio de trazas está excluido del control de versiones y la app desplegada abre en «sin datos» | Es una decisión de publicación, no un control técnico: si el archivo se publicara, la redacción sería la única barrera |
-| Escrituras del agente | Confirmador inyectado como función, esquema Pydantic con `extra="forbid"` y menú con la negativa preseleccionada | La confirmación requiere una persona presente; sin supervisión el turno no persiste la escritura |
-| Abstención | Frontera de dominio, umbral de similitud y frase canónica verificada en código | El umbral no se activó en la corrida evaluada: la abstención medida provino de la frontera y de la instrucción |
+
+| Control                      | Mecanismo registrado                                                                                                               | Límite declarado                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Saneado de la traza          | Claves sensibles descartadas en cualquier nivel de anidamiento; contadores de tokens eximidos; sin lectura de variables de entorno | Sanea claves, no valores: la pregunta, la respuesta y el cuerpo del error se conservan en el archivo local             |
+| Redacción en la publicación  | Redacción al ingresar de correos, credenciales, `Bearer`, claves `sk-…` y bloques opacos; errores publicados como clase y estado   | Best-effort y enumerativa: no demuestra que ningún secreto quede fuera                                                 |
+| Publicación de trazas crudas | El directorio de trazas está excluido del control de versiones y la app desplegada abre en «sin datos»                             | Es una decisión de publicación, no un control técnico: si el archivo se publicara, la redacción sería la única barrera |
+| Escrituras del agente        | Confirmador inyectado como función, esquema Pydantic con `extra="forbid"` y menú con la negativa preseleccionada                   | La confirmación requiere una persona presente; sin supervisión el turno no persiste la escritura                       |
+| Abstención                   | Frontera de dominio, umbral de similitud y frase canónica verificada en código                                                     | El umbral no se activó en la corrida evaluada: la abstención medida provino de la frontera y de la instrucción         |
+
 
 El conjunto se presenta como un diseño implementado y medido en las partes que cada cita indica. No se presenta como una certificación de seguridad ni como una declaración de cumplimiento normativo, que el proyecto no evaluó.
 
 ## Conclusiones
 
-> **Conclusiones del equipo (redactar sin IA).**
+> En 10 de 21 variantes respondibles no apareció ningún documento etiquetado como correcto, en 9 de esas 10 el agente ni siquiera llamó a una herramienta, en esos nueve casos el problema observado ocurrió antes de buscar, por eso no sería preciso atribuirlos al índice FAISS ni decir que se arreglan cambiando embeddings.
 >
-> [Espacio reservado. Redactar en equipo, sin apoyo de IA, a partir de estas preguntas guía; no son texto para entregar.]
->
-> - ¿Qué cambió en la comprensión del agente al instrumentar el turno con `trace_id` y analizar 91 trazas con definiciones explícitas?
-> - ¿Qué hallazgo contradijo la intuición del equipo: la exactitud de 76,19 % o las 10 de 21 variantes respondibles sin documentos?
-> - ¿Cuál de las seis recomendaciones aplicarían primero y con qué métrica comprobarían la mejora?
-> - ¿Qué límite reconocen: la cuota de 2 rpm, los 42 escenarios con una consulta por eje o que el análisis no evalúa el texto de la respuesta?
+> Una mejora concreta, podríamos discutir si priorizar que el agente busque antes de responder consultas documentales, así corremos las mismas variantes y contar cuantas llaman al buscador, y cuantas recuperan texto correcto, las comprobaciones son distintas y nos podría ayudar a mejorar el agente
 
-> **Reflexión personal — Ricardo Saavedra (redactar sin IA).**
+> **Reflexión personal - Ricardo Saavedra**
 >
-> [Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]
+> Al momento de realizar el agente me dí cuenta de lo importante que puede llegar a ser para diferentes casos de uso, como el nuestro con TecnoApoyo por ejemplo, que las consultas al RAG respondan correctamente, el llamado de la herramienta correcta y sobre todo como generar un flujo de trabajo que el agente pueda comprender y utilizar sin problemas, todavía quedan cosas por afinar para dejar el agente trabajando en un servicio tecnico como lo pensamos con TecnoApoyo. <br />
+> El realizar este agente también me ayudó a entender como funcionan por detrás los agentes de IA que uso a diario (Pi o OpenCode) y lo complejos que pueden llegar a ser para que tengan un funcionamiento decente
 
-> **Reflexión personal — Agustín Fernández (redactar sin IA).**
+> **Reflexión personal - Agustín Fernández.**
 >
-> [Espacio reservado. Escribir aquí, sin apoyo de IA, el aprendizaje personal y la contribución al proyecto.]
+> Qué hice yo: revisé los resultados del RAG caso por caso, comparando cada respuesta con su etiqueta y revisando qué documento había recuperado el sistema.
+>
+> Qué esperaba: que los errores fueran de búsqueda, es decir, que no encontrara el documento correcto y por eso respondiera mal.
+>
+> Qué entendí: el documento sí aparecía en la mayoría de los casos. El problema era que el modelo prefería no responder ante preguntas que exigían razonar. Era el prompt y el modelo, no la búsqueda. El ajuste de umbral y el prompt subió el recall de 58% a 83,9% sin perder precisión.
+>
+> Qué haría distinto: separar desde el inicio los errores de búsqueda de los de respuesta, y probar un modelo más grande antes de cambiar el prompt. Así habría sabido antes dónde estaba el problema real.
 
 ## Declaración de uso de inteligencia artificial
 
-Este apartado declara, conforme a la pauta de la evaluación (Duoc UC, s.f.-a) y a la política institucional de uso de inteligencia artificial (Duoc UC, s.f.-b, https://bibliotecas.duoc.cl/ia), qué herramientas de IA se usaron en este informe y cómo se aplicaron. La declaración canónica del proyecto es `whitebox.md`, versionada en Git; este apartado la resume para la entrega y no la reemplaza (`whitebox.md:1-36`).
+Este apartado declara, conforme a la pauta de la evaluación (Duoc UC, 2025) y a la política institucional de uso de inteligencia artificial (Duoc UC, s.f., [https://bibliotecas.duoc.cl/ia](https://bibliotecas.duoc.cl/ia)), qué herramientas de IA se usaron en este informe y cómo se aplicaron. La declaración canónica del proyecto es `whitebox.md`, versionada en Git; este apartado la resume para la entrega y no la reemplaza (`whitebox.md:1-36`).
 
 **Tabla 25. Herramientas de IA declaradas por el proyecto y uso registrado** (`whitebox.md:7-14`).
 
-| Herramienta o modelo | Uso declarado |
-|---|---|
-| OpenCode | Entorno de trabajo y coordinación de agentes auxiliares |
-| Gentle AI | Asistente de análisis, implementación acotada y revisión de resultados |
-| GPT-6 Luna | Modelo principal en una de las sesiones de trabajo del proyecto |
-| Space Bunny (*stealth model free*) | Segundo modelo utilizado en esa misma sesión de trabajo |
-| Gentle Shell (Pi) | Entorno de trabajo actual: consola de agente, ejecución de comandos, edición de archivos y verificación sobre el repositorio |
-| DeepSeek V4.1 Flash (`deepseek-v4.1-flash`) | Modelo del entorno de trabajo en la etapa RA2 y en la actualización del documento de declaración |
+
+| Herramienta o modelo                        | Uso declarado                                                                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OpenCode                                    | Entorno de trabajo y coordinación de agentes auxiliares                                                                                                                         |
+| Gentle AI                                   | Asistente de análisis, implementación acotada y revisión de resultados                                                                                                          |
+| GPT-6 Luna                                  | Modelo principal en las sesiones iniciales de trabajo del proyecto                                                                                                              |
+| Space Bunny (*stealth model free*)          | Segundo modelo utilizado las sesiones iniciales de trabajo                                                                                                                      |
+| Gentle Shell (Pi)                           | Entorno de trabajo actual: consola de agente, ejecución de comandos, edición de archivos y verificación sobre el repositorio                                                    |
+| DeepSeek V4.1 Flash (`deepseek-v4.1-flash`) | Modelo del entorno de trabajo en la etapa RA2 y final y en la actualización del documento de declaración                                                                        |
+| GPT-6.2 Sol                                 | Modelo del entorno de trabajo en la etapa final del proyecto, utilizado para orquestar agentes con modelos mencionados anteriormente y verificar el trabajo realizado por estos |
+
 
 Los modelos del entorno no son los del producto: el asistente en ejecución usa `ministral-8b-latest` para chat y `mistral-embed` para embeddings, ambos configurables por variables de entorno (`whitebox.md:16-22`; `README.md:152-170`). La distinción importa porque los resultados de evaluación citados en este informe se obtuvieron con el proveedor del producto y no con el modelo del entorno de trabajo.
 
-**Cómo se aplicó.** La IA apoyó la redacción de la descripción técnica, la estructura del documento, las tablas, los pies de figura, el HTML de impresión y los scripts que generan las figuras, además de la revisión estática del código, el análisis de los resultados de evaluación ejecutados por el equipo y la actualización de la documentación del proyecto (`whitebox.md:26-34`). En esta entrega implementó además los tres notebooks por etapa y los scripts de verificación estructural del informe. La declaración del proyecto reconoce también el uso de agentes auxiliares de OpenCode en exploración y verificación (`whitebox.md:24`).
+**Cómo se aplicó.** La IA apoyó la redacción de la descripción técnica, la estructura del documento, las tablas, los pies de figura, el HTML de impresión y los scripts que generan las figuras, además de la revisión estática del código, el análisis de los resultados de evaluación ejecutados por el equipo y la actualización de la documentación del proyecto (`whitebox.md:26-34`). En esta entrega implementó además los tres notebooks por etapa y los scripts de verificación estructural del informe. Durante el cierre se usó como apoyo para localizar evidencia previa, completar las referencias bibliográficas y preparar la versión de impresión. La declaración del proyecto reconoce también el uso de agentes auxiliares de OpenCode en exploración y verificación (`whitebox.md:24`).
 
-**Qué no hizo la IA.** Las ideas, el análisis y las justificaciones técnicas de este informe son del equipo: la IA no definió el alcance, no eligió las métricas ni las recomendaciones, no ejecutó las corridas de evaluación —que el equipo realizó con sus propias credenciales— y no redactó las conclusiones ni las reflexiones individuales, que se entregan marcadas como «(redactar sin IA)». Los apartados que la pauta reserva al equipo —la justificación de decisiones de 2.d y las conclusiones— se entregan como compilación de evidencia con su redacción pendiente, no como texto terminado (Duoc UC, s.f.-a).
+**Responsabilidad del equipo.** El equipo definió el alcance, eligió las métricas y recomendaciones, y ejecutó las corridas de evaluación con sus propias credenciales. La pauta reserva al equipo la redacción de las justificaciones técnicas, las conclusiones y las reflexiones individuales (Duoc UC, 2025).
 
-**Validación.** Cada cifra se contrastó con `informe/hallazgos_trazabilidad.md` y con la salida de `scripts/analisis_trazas.py`, las figuras se regeneran de forma determinista con `scripts/generar_figuras.py` y las referencias se verificaron una por una. El documento de declaración registra un caso en que una inferencia de la IA sobre el umbral de abstención fue incorrecta y se corrigió al contrastarla con los puntajes registrados; se conserva porque muestra por qué una conclusión generada por IA debe contrastarse con la evidencia original (`whitebox.md:42`). La cita del uso de herramientas de IA sigue la guía de estilo APA (McAdoo, 2023) y la política institucional (Duoc UC, s.f.-b).
+**Validación.** Cada cifra se contrastó con `informe/hallazgos_trazabilidad.md` y con la salida de `scripts/analisis_trazas.py`, las figuras se regeneran de forma determinista con `scripts/generar_figuras.py` y las referencias se verificaron una por una. El documento de declaración registra un caso en que una inferencia de la IA sobre el umbral de abstención fue incorrecta y se corrigió al contrastarla con los puntajes registrados; se conserva porque muestra por qué una conclusión generada por IA debe contrastarse con la evidencia original (`whitebox.md:42`). La cita del uso de herramientas de IA sigue la guía de estilo APA (McAdoo, 2023) y la política institucional (Duoc UC, s.f.).
 
 ## Referencias
 
-Amodei, D., Olah, C., Steinhardt, J., et al. (2016). *Concrete problems in AI safety* (arXiv:1606.06565). arXiv. https://arxiv.org/abs/1606.06565
+Amodei, D., Olah, C., Steinhardt, J., Christiano, P., Schulman, J., & Mané, D. (2016). *Concrete problems in AI safety* [Prepublicación]. arXiv. [https://doi.org/10.48550/arXiv.1606.06565](https://doi.org/10.48550/arXiv.1606.06565)
 
-Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., & Thorne, A. (Eds.). (2018). *The site reliability workbook: Practical ways to implement SRE*. O'Reilly Media. https://sre.google/workbook/table-of-contents/
+Beyer, B., Murphy, N. R., Rensin, D. K., Kawahara, S., & Thorne, A. (Eds.). (2018). *The site reliability workbook: Practical ways to implement SRE*. O'Reilly Media. [https://sre.google/workbook/table-of-contents/](https://sre.google/workbook/table-of-contents/)
 
-Chen, J., Lin, H., Han, X., et al. (2023). *Benchmarking large language models in retrieval-augmented generation* (arXiv:2309.01431). arXiv. https://arxiv.org/abs/2309.01431
+Chen, J., Lin, H., Han, X., & Sun, L. (2023). *Benchmarking large language models in retrieval-augmented generation* [Prepublicación]. arXiv. [https://doi.org/10.48550/arXiv.2309.01431](https://doi.org/10.48550/arXiv.2309.01431)
 
-Duoc UC. (s.f.-a). *Evaluación Final Transversal — ISY0101* [Instrucciones y pauta de evaluación]. Subdirección de Diseño Instruccional.
+Duoc UC. (2025). *Evaluación Final Transversal — ISY0101* [Instrucciones y pauta de evaluación]. Subdirección de Diseño Instruccional.
 
-Duoc UC. (s.f.-b). *Uso de inteligencia artificial*. Bibliotecas Duoc UC. https://bibliotecas.duoc.cl/ia
+Duoc UC. (s.f.). *Uso de inteligencia artificial*. Bibliotecas Duoc UC. [https://bibliotecas.duoc.cl/ia](https://bibliotecas.duoc.cl/ia)
 
-LangChain. (s.f.). *LangChain documentation* [Software]. https://python.langchain.com
+LangChain. (s.f.). *LangChain documentation* [Software]. [https://python.langchain.com](https://python.langchain.com)
 
-LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3) [Documentación de software]. https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/
+LangChain Community. (s.f.). *FAISS vector store* (documentación v0.3) [Documentación de software]. [https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/](https://python.langchain.com/v0.3/docs/integrations/vectorstores/faiss/)
 
-Lewis, P., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. En *Advances in Neural Information Processing Systems* (NeurIPS).
+Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W.-T., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems, 33*, 9459–9474. [Actas de NeurIPS](https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html)
 
-McAdoo, T. (2023, 7 de abril). *How to cite ChatGPT*. APA Style. https://apastyle.apa.org/blog/how-to-cite-chatgpt
+McAdoo, T. (2023, 7 de abril). *How to cite ChatGPT*. APA Style. [https://apastyle.apa.org/blog/how-to-cite-chatgpt](https://apastyle.apa.org/blog/how-to-cite-chatgpt)
 
-Mistral AI. (s.f.). *Models overview*. https://docs.mistral.ai/getting-started/models/models_overview/
+Mistral AI. (s.f.). *Models overview*. [https://docs.mistral.ai/getting-started/models/models_overview/](https://docs.mistral.ai/getting-started/models/models_overview/)
 
-Ollama. (s.f.). *Ollama: Run Llama, Mistral, and other models locally*. https://ollama.com
+Ollama. (s.f.). *Ollama: Run Llama, Mistral, and other models locally*. [https://ollama.com](https://ollama.com)
 
-OpenTelemetry Authors. (s.f.). *Documentation*. OpenTelemetry. https://opentelemetry.io/docs/
+OpenTelemetry Authors. (s.f.). *Documentation*. OpenTelemetry. [https://opentelemetry.io/docs/](https://opentelemetry.io/docs/)
 
-Pydantic. (s.f.). *Pydantic documentation* [Software]. https://docs.pydantic.dev
+Pydantic. (s.f.). *Pydantic documentation* [Software]. [https://docs.pydantic.dev](https://docs.pydantic.dev)
 
-SQLite. (s.f.). *SQLite documentation* [Software]. https://www.sqlite.org/docs.html
+SQLite. (s.f.). *SQLite documentation* [Software]. [https://www.sqlite.org/docs.html](https://www.sqlite.org/docs.html)
 
-Streamlit. (s.f.). *Streamlit documentation*. https://docs.streamlit.io/
-
-> **Nota sobre esta lista.** Las entradas de Amodei et al. (2016), Chen et al. (2023) y Lewis et al. (2020) conservan la lista de autores tal como quedó registrada en el informe de la EP1, que anota que APA 7 no admite «et al.» en la lista de referencias y que faltan volumen y páginas: quedan pendientes de completar antes de la entrega. Ollama (s.f.) se conserva como referencia histórica de la configuración local previa a la migración descrita en 2.d. La entrada de la pauta corresponde al documento del curso distribuido en AVA, disponible en el repositorio como `informe/EFT_ISY0101_Estudiante.pdf`.
+Streamlit. (s.f.). *Streamlit documentation*. [https://docs.streamlit.io/](https://docs.streamlit.io/)

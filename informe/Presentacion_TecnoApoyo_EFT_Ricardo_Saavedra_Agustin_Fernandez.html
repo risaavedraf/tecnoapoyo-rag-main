@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TecnoApoyo · Defensa EFT</title>
+<style>
+:root { color-scheme: dark; --fondo:#0b1220; --panel:#101c2e; --borde:#263b54; --texto:#e6edf6; --suave:#b3c2d4; --azul:#68b4ff; --verde:#62dfa8; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fondo); color:var(--texto); font:18px/1.4 system-ui, sans-serif; }
+a { color:var(--azul); }
+.barra { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 4vw; background:#0b1220f2; border-bottom:1px solid var(--borde); font-size:.8rem; }
+.barra nav { display:flex; flex-wrap:wrap; gap:.35rem; }
+.barra nav a { display:grid; place-items:center; min-inline-size:2rem; min-block-size:2rem; border:1px solid var(--borde); border-radius:.45rem; background:var(--panel); color:var(--suave); text-decoration:none; font-variant-numeric:tabular-nums; }
+.barra nav a:hover { border-color:var(--azul); color:var(--texto); }
+.barra nav a:focus-visible { outline:2px solid var(--azul); outline-offset:2px; }
+.barra nav a[aria-current="page"] { border-color:var(--azul); background:var(--azul); color:var(--fondo); font-weight:700; }
+.slide { scroll-margin-top:4rem; padding:clamp(1.3rem,5vh,3rem) 6vw; display:flex; flex-direction:column; justify-content:center; gap:1rem; border-bottom:1px solid var(--borde); }
+@media screen {
+  body { min-height:100dvh; display:grid; grid-template-rows:auto 1fr; }
+  main { display:grid; }
+  .slide { display:none; }
+  .slide:target, main:not(:has(.slide:target)) .slide:first-child { display:flex; }
+}
+.kicker { color:var(--azul); font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+h1,h2,h3,p { margin:0; } h1 { font-size:clamp(2.4rem,5vw,4.4rem); line-height:1.06; } h2 { font-size:clamp(1.8rem,3.3vw,2.8rem); line-height:1.15; } h3 { font-size:1.1rem; }
+.lead { color:var(--suave); max-width:70ch; font-size:1.1rem; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.tres { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.card { background:var(--panel); border:1px solid var(--borde); border-radius:.7rem; padding:1rem; }
+.card h3 { color:var(--verde); margin-bottom:.4rem; }
+ul,ol { margin:.35rem 0; padding-left:1.25rem; } li { margin:.35rem 0; }
+.fig { margin:0; padding:.6rem; border-radius:.6rem; background:#fff; color:#233448; }
+.fig img { display:block; max-width:100%; max-height:48vh; margin:auto; object-fit:contain; }
+.fig figcaption { font-size:.75rem; margin-top:.35rem; }
+.fig a { color:#204d78; }
+.numero { color:var(--azul); font-size:1.65rem; font-weight:700; }
+code { color:#c4e5ff; overflow-wrap:anywhere; }
+@media screen and (max-width:720px) { .grid,.tres { grid-template-columns:1fr; } .slide { padding:3rem 6vw; } .fig img { max-height:none; } }
+@media print { .barra { display:none; } .slide { min-height:100vh; break-after:page; } }
+</style>
+</head>
+<body>
+<header class="barra">
+  <strong>TecnoApoyo · EFT · ISY0101</strong>
+  <nav aria-label="Ir a diapositiva">
+    <a href="#inicio">1</a><a href="#caso">2</a><a href="#rag">3</a><a href="#arquitectura">4</a><a href="#agente">5</a><a href="#demo">6</a><a href="#metricas">7</a><a href="#seguridad">8</a><a href="#cierre">9</a>
+  </nav>
+</header>
+<main>
+<section class="slide" id="inicio">
+  <div class="kicker">Evaluación Final Transversal</div>
+  <h1>TecnoApoyo<br>de documentos a agente</h1>
+  <p class="lead">Caso organizacional, arquitectura, demostración y evidencia observada.</p>
+  <p>Ricardo Saavedra · Agustín Fernández</p>
+</section>
+<section class="slide" id="caso">
+  <div class="kicker">02 · Caso y requerimiento</div>
+  <h2>Responder con respaldo, o reconocer el límite</h2>
+  <div class="grid tres">
+    <div class="card"><h3>Contexto</h3><p>Pyme de reparación de computadores: atención consulta procedimientos, garantías y plazos dispersos.</p></div>
+    <div class="card"><h3>Necesidad</h3><p>Respuestas consistentes, con origen verificable; abstención cuando falta evidencia.</p></div>
+    <div class="card"><h3>Frontera</h3><p>El agente apoya el flujo; no emite presupuestos ni gestiona pagos o logística de retiro.</p></div>
+  </div>
+</section>
+<section class="slide" id="rag">
+  <div class="kicker">03 · Prompts y recuperación</div>
+  <h2>La respuesta se ancla al contexto recuperado</h2>
+  <div class="grid">
+    <div class="card"><h3>Pipeline documental</h3><p>Documentos internos → fragmentos y embeddings → índice FAISS → recuperación de hasta 3 fragmentos → contexto + pregunta → respuesta con fuente o abstención.</p><p>Los metadatos incluyen documento, versión y score.</p></div>
+    <div class="card"><h3>Contratos de prompt</h3><ul><li>Motor: contexto delimitado, respuesta en español y frase de abstención.</li><li>Agente: reglas de dominio y uso de herramientas.</li><li>Planificador: JSON validable; síntesis desde resultados reales.</li></ul></div>
+  </div>
+  <p class="lead"><strong>Alcance:</strong> el agente recupera información de documentos internos. El proveedor de modelos genera respuestas, pero no aporta documentos al corpus.</p>
+</section>
+<section class="slide" id="arquitectura">
+  <div class="kicker">04 · Componentes y flujo</div>
+  <h2>Consola, agente y herramientas con observabilidad lateral</h2>
+  <div class="grid">
+    <figure class="fig"><img src="figuras/arquitectura_eft.svg" alt="Diagrama de arquitectura: consola, agente, herramientas, memoria, RAG, persistencia y observabilidad"><figcaption>Arquitectura de la solución · <a href="figuras/arquitectura_eft.svg" target="_blank" rel="noopener">Ampliar diagrama (nueva pestaña)</a></figcaption></figure>
+    <div class="card"><h3>Recorrido de un turno</h3><ol><li>La consola recibe la consulta y contexto de sesión.</li><li>El agente reactivo o planificado selecciona herramientas.</li><li>RAG consulta el índice; casos y memoria usan persistencia.</li><li>Se devuelve la respuesta; una traza registra el turno y sus pasos.</li></ol></div>
+  </div>
+</section>
+<section class="slide" id="agente">
+  <div class="kicker">05 · Agente</div>
+  <h2>Herramientas, memoria y decisiones por etapas</h2>
+  <div class="grid tres">
+    <div class="card"><h3>Herramientas</h3><p>Consulta documental y de casos; escritura con confirmación; cálculo determinista de plazos y solicitud de datos faltantes.</p></div>
+    <div class="card"><h3>Memoria</h3><p>Historial de corto plazo y hechos en SQLite. Selección léxica por consulta y recencia: no es búsqueda semántica y su recall no se midió.</p></div>
+    <div class="card"><h3>Planificación</h3><p>Modo reactivo o plan JSON validado, con dependencias, ejecución y síntesis; tope de pasos y replanificación.</p></div>
+  </div>
+</section>
+<section class="slide" id="demo">
+  <div class="kicker">06 · Demostración</div>
+  <h2>Del agente al dashboard</h2>
+  <div class="grid">
+    <div class="card"><h3>Prototipo</h3><ul><li>Consulta sobre una política documentada y evidencia recuperada.</li><li>Confirmación humana antes de escribir en un caso.</li><li>Modo del agente y contexto de la sesión.</li></ul></div>
+    <div class="card"><h3>Dashboard</h3><ul><li>Filtros para explorar las trazas por grupo.</li><li>Métricas de recuperación, abstención y latencia.</li></ul></div>
+  </div>
+</section>
+<section class="slide" id="metricas">
+  <div class="kicker">07 · Observabilidad</div>
+  <h2>Medir el desenlace no basta para medir el respaldo</h2>
+  <div class="grid">
+    <div class="card"><h3>Abstención y documentos</h3><p><span class="numero">76,19 %</span> exactitud de abstención en 42 consultas evaluables; no mide calidad del texto.</p><p>En 10 de 21 variantes respondibles no se registró documento etiquetado; en 9 de esas no se llamó ninguna herramienta.</p><p>45 trazas con identificador de escenario: 3 excluidas de precisión por error de turno. Las 46 sin identificador se excluyen de precisión y consistencia.</p></div>
+    <figure class="fig"><img src="figuras/matriz_abstencion.png" alt="Matriz de abstención de las consultas evaluables"><figcaption>Matriz de abstención · cohorte evaluable, no todas las trazas. <a href="figuras/matriz_abstencion.png" target="_blank" rel="noopener">Ampliar matriz (nueva pestaña)</a></figcaption></figure>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Latencia · 91 trazas</h3><p>p50 <strong>20,580 s</strong> · p95 <strong>61,041 s</strong>; la cuota de la corrida condiciona la medición. Reactivo de consola: 24 trazas, p50 2,400 s y p95 40,100 s.</p></div>
+    <div class="card"><h3>Consistencia · por escenario</h3><p>V04: 50 % de acuerdo real; cinco variantes cambian el desenlace de su control. La evaluación no mide carga ni concurrencia.</p></div>
+  </div>
+</section>
+<section class="slide" id="seguridad">
+  <div class="kicker">08 · Seguridad y uso responsable</div>
+  <h2>Controles visibles y límites explícitos</h2>
+  <div class="grid tres">
+    <div class="card"><h3>Acciones</h3><p>Las escrituras requieren confirmación humana; ante falta de evidencia se aplica la regla de abstención.</p></div>
+    <div class="card"><h3>Identidad</h3><p>La identidad se toma del mensaje del turno actual, no de memoria o historial; el acceso a casos se restringe al cliente identificado.</p></div>
+    <div class="card"><h3>Datos y trazas</h3><p>Depuración de cadenas al ingresar, de mejor esfuerzo; trazas crudas fuera de control de versiones y sin publicar.</p></div>
+  </div>
+</section>
+<section class="slide" id="cierre">
+  <div class="kicker">09 · Cierre</div>
+  <h2>Preguntas</h2>
+  <p class="lead">TecnoApoyo · Ricardo Saavedra y Agustín Fernández</p>
+</section>
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('main .slide'));
+  const slideLinks = Array.from(document.querySelectorAll('.barra nav a'));
+
+  function markCurrentSlide() {
+    const currentLink = slideLinks.find((link) => link.hash === location.hash) ?? slideLinks[0];
+    slideLinks.forEach((link) => {
+      if (link === currentLink) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  window.addEventListener('hashchange', markCurrentSlide);
+  markCurrentSlide();
+
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    const current = Math.max(0, slides.findIndex((slide) => `#${slide.id}` === location.hash));
+    let next = current;
+    switch (event.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': next++; break;
+      case 'ArrowLeft': case 'PageUp': next--; break;
+      case 'Home': next = 0; break;
+      case 'End': next = slides.length - 1; break;
+      default: return;
+    }
+
+    event.preventDefault();
+    next = Math.min(slides.length - 1, Math.max(0, next));
+    if (next !== current) location.hash = slides[next].id;
+  });
+</script>
+</body>
+</html>

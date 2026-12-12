@@ -121,7 +121,7 @@ def test_las_anclas_del_indice_real_resuelven():
     assert len(anclas) == 19
 
 
-def test_el_informe_real_clasifica_cajas_y_notas():
+def test_un_borrador_clasifica_cajas_y_notas():
     """(c bis) Cuatro espacios por redactar y dos notas, cada uno en su caja.
 
     Markdown une en una sola cita los bloques consecutivos separados por una
@@ -130,7 +130,26 @@ def test_el_informe_real_clasifica_cajas_y_notas():
     individuales pierden su espacio y quedan como prosa dentro de la caja de
     las conclusiones.
     """
-    html = generador().generar_html(INFORME_REAL.read_text(encoding="utf-8"))
+    borrador = (
+        f"> **Nota de alcance.** Las partes «{MARCADOR}» quedan marcadas.\n\n"
+        "## Justificación\n\n"
+        f"> **Justificación del equipo {MARCADOR}.**\n"
+        ">\n"
+        "> Espacio para la justificación.\n\n"
+        "## Conclusiones\n\n"
+        f"> **Conclusiones del equipo {MARCADOR}.**\n"
+        ">\n"
+        "> - Espacio para la conclusión.\n\n"
+        f"> **Reflexión personal — Ricardo Saavedra {MARCADOR}.**\n"
+        ">\n"
+        "> Espacio para la primera reflexión.\n\n"
+        f"> **Reflexión personal — Agustín Fernández {MARCADOR}.**\n"
+        ">\n"
+        "> Espacio para la segunda reflexión.\n\n"
+        "## Referencias\n\n"
+        "> **Nota sobre esta lista.** Nota final de ejemplo.\n"
+    )
+    html = generador().generar_html(borrador)
 
     titulos = re.findall(r'<div class="titulo">([^<]+)</div>', html)
 
@@ -142,6 +161,17 @@ def test_el_informe_real_clasifica_cajas_y_notas():
         "Reflexión personal — Ricardo Saavedra (redactar sin IA).",
         "Reflexión personal — Agustín Fernández (redactar sin IA).",
     ]
+
+
+def test_el_informe_final_imprime_ambas_reflexiones_sin_recuadros_de_borrador():
+    html = generador().generar_html(INFORME_REAL.read_text(encoding="utf-8"))
+
+    assert '<h2 id="conclusiones">Conclusiones</h2>' in html
+    assert "Reflexión personal - Ricardo Saavedra" in html
+    assert "Reflexión personal - Agustín Fernández" in html
+    assert 'class="reflexion"' not in html
+    assert "[Espacio reservado" not in html
+    assert MARCADOR not in html
 
 
 # --------------------------------------------------------------------------
