@@ -197,7 +197,7 @@ la plataforma. Si falta `matplotlib`, el que falla es
 4. Pulsa **Create app** → **Deploy a public app from GitHub**.
 5. Completa:
    - **Repository:** `usuario/tecnoapoyo-rag-main`
-   - **Branch:** la rama que tenga el dashboard (por ejemplo `main`)
+   - **Branch:** la rama que tenga el dashboard (la rama por defecto de este repositorio es `master`)
    - **Main file path:** `dashboard/app.py`
 6. Abre **Advanced settings**:
    - **Python version:** `3.11`
